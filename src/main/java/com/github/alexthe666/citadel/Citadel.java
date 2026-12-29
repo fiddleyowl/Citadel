@@ -15,6 +15,7 @@ import com.github.alexthe666.citadel.server.generation.SpawnProbabilityModifier;
 import com.github.alexthe666.citadel.server.generation.VillageHouseManager;
 import com.github.alexthe666.citadel.server.message.*;
 import com.github.alexthe666.citadel.web.WebHelper;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
@@ -78,7 +79,7 @@ public class Citadel {
     public static final DeferredHolder<Item, ItemCustomRender> FANCY_ITEM = ITEMS.registerItem("fancy_item", ItemCustomRender::new, properties -> properties.stacksTo(1));
     public static final DeferredHolder<Item, ItemCustomRender> ICON_ITEM = ITEMS.registerItem("icon_item", ItemCustomRender::new, properties -> properties.stacksTo(1));
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomRenderDisplay>> CUSTOM_RENDER_DISPLAY = DATA_COMPONENTS.registerComponentType("custom_render_display", builder -> builder.persistent(CustomRenderDisplay.CODEC));
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomRenderDisplay>> CUSTOM_RENDER_DISPLAY = DATA_COMPONENTS.registerComponentType("custom_render_display", builder -> builder.persistent(Codec.lazyInitialized(() -> CustomRenderDisplay.CODEC)));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> ICON_LOCATION = DATA_COMPONENTS.registerComponentType("icon_location", builder -> builder.persistent(Identifier.CODEC).networkSynchronized(Identifier.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceKey<MobEffect>>> DISPLAY_EFFECT = DATA_COMPONENTS.registerComponentType("display_effect", builder -> builder.persistent(ResourceKey.codec(Registries.MOB_EFFECT)).networkSynchronized(ResourceKey.streamCodec(Registries.MOB_EFFECT)));
 
@@ -151,7 +152,7 @@ public class Citadel {
     public static void registerPayloads(RegisterPayloadHandlersEvent event) {
         final PayloadRegistrar registrar = event.registrar("citadel").versioned("2.7.0").optional();
         // PropertiesMessage is bidirectional - used by both client (GUI) and server (entity utils)
-        registrar.playBidirectional(PropertiesMessage.TYPE, PropertiesMessage.CODEC, PropertiesMessage::handle);
+        registrar.playBidirectional(PropertiesMessage.TYPE, PropertiesMessage.CODEC, PropertiesMessage::handle, PropertiesMessage::handle);
         // AnimationMessage is sent from server to all clients via sendToAllPlayers
         registrar.playToClient(AnimationMessage.TYPE, AnimationMessage.CODEC, AnimationMessage::handle);
         // DanceJukeboxMessage is sent from client to server via sendToServer
