@@ -23,11 +23,6 @@ public class LivingEntityRendererMixin<T extends LivingEntity> {
     @Shadow
     protected EntityModel model;
 
-    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V", at = @At("TAIL"))
-    private void citadel_extractEntity(T entity, LivingEntityRenderState state, float partialTicks, CallbackInfo ci) {
-        state.setRenderData(EventLivingRenderer.ENTITY, entity);
-    }
-
     @Inject(
             method = "setupRotations",
             remap = CitadelConstants.REMAPREFS,

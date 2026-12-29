@@ -61,7 +61,7 @@ public abstract class CitadelMobRenderer<T extends Mob, M extends EntityModel<? 
     }
 
     public static class State<T extends LivingEntity> extends ArmedEntityRenderState {
-        // The living renderer mixin sets this key for both vanilla and Citadel models.
+        // The living render state modifier sets this key for both vanilla and Citadel models.
         @SuppressWarnings("unchecked")
         public T entity() {
             return (T) getRenderData(EventLivingRenderer.ENTITY);
