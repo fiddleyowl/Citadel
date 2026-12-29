@@ -2,13 +2,15 @@ package com.github.alexthe666.citadel.server.block;
 
 import com.github.alexthe666.citadel.Citadel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.world.Clearable;
 import net.minecraft.world.Container;
 import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 
 import javax.annotation.Nullable;
 
@@ -131,20 +135,30 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
     }
 
     @Override
-    public void loadAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.loadAdditional(tag, registries);
-        if (tag.contains("Book", 10)) {
-            this.book = ItemStack.parse(registries, tag.getCompound("Book")).orElse(ItemStack.EMPTY);
-        } else {
-            this.book = ItemStack.EMPTY;
+    public void loadAdditional(ValueInput input) {
+        super.loadAdditional(input);
+        this.book = input.read("Book", ItemStack.CODEC).orElse(ItemStack.EMPTY);
+    }
+
+    @Override
+    protected void saveAdditional(ValueOutput output) {
+        super.saveAdditional(output);
+        if (!this.getBook().isEmpty()) {
+            output.store("Book", ItemStack.CODEC, this.getBook());
         }
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries) {
-        super.saveAdditional(tag, registries);
-        if (!this.getBook().isEmpty()) {
-            tag.put("Book", this.getBook().save(registries));
+    public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+        if (state.getValue(LecternBlock.HAS_BOOK) && level != null) {
+            Direction direction = state.getValue(LecternBlock.FACING);
+            ItemStack itemstack = this.getBook().copy();
+            float f = 0.25F * (float) direction.getStepX();
+            float f1 = 0.25F * (float) direction.getStepZ();
+            ItemEntity itementity = new ItemEntity(level, (double) pos.getX() + 0.5D + (double) f, pos.getY() + 1, (double) pos.getZ() + 0.5D + (double) f1, itemstack);
+            itementity.setDefaultPickUpDelay();
+            level.addFreshEntity(itementity);
+            this.clearContent();
         }
     }
 
@@ -161,7 +175,7 @@ public class CitadelLecternBlockEntity extends BlockEntity implements Clearable,
     }
 
     @Override
-    public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+    public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
         return this.saveWithoutMetadata(registries);
     }
 
