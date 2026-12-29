@@ -29,10 +29,10 @@ public abstract class LocalTickRateModifier extends TickRateModifier {
 
     public LocalTickRateModifier(CompoundTag tag) {
         super(tag);
-        this.range = tag.getDouble("Range");
+        this.range = tag.getDoubleOr("Range", 0.0D);
         ResourceKey<Level> dimFromTag = Level.OVERWORLD;
         if(tag.contains("Dimension")){
-            dimFromTag = ResourceKey.create(Registries.DIMENSION, Identifier.parse(tag.getString("dimension")));
+            dimFromTag = ResourceKey.create(Registries.DIMENSION, Identifier.parse(tag.getStringOr("Dimension", "")));
         }
         this.dimension = dimFromTag;
     }

@@ -1,17 +1,16 @@
 package com.github.alexthe666.citadel.server.world;
 
 import com.github.alexthe666.citadel.server.tick.ServerTickRateTracker;
-import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import net.minecraft.world.level.saveddata.SavedDataType;
 import javax.annotation.Nonnull;
 
 public class CitadelServerData extends SavedData {
 
-    private static final String IDENTIFIER = "citadel_world_data";
+    private static final Identifier IDENTIFIER = Identifier.fromNamespaceAndPath("citadel", "citadel_world_data");
 
     private MinecraftServer server;
 
@@ -23,14 +22,13 @@ public class CitadelServerData extends SavedData {
     }
 
 
-    public static SavedData.Factory<CitadelServerData> factory(MinecraftServer level) {
-        return new SavedData.Factory<>(() -> new CitadelServerData(level), (tag, provider) -> load(level, tag), null);
+    public static SavedDataType<CitadelServerData> factory(MinecraftServer server) {
+        return new SavedDataType<>(IDENTIFIER, () -> new CitadelServerData(server), CompoundTag.CODEC.xmap(tag -> load(server, tag), CitadelServerData::save));
     }
 
     @Nonnull
     public static CitadelServerData get(MinecraftServer server) {
-        DimensionDataStorage storage = server.getLevel(Level.OVERWORLD).getDataStorage();
-        CitadelServerData data = storage.computeIfAbsent(factory(server), IDENTIFIER);
+        CitadelServerData data = server.getDataStorage().computeIfAbsent(factory(server));
         data.setDirty();
         return data;
     }
@@ -38,7 +36,7 @@ public class CitadelServerData extends SavedData {
     public static CitadelServerData load(MinecraftServer server, CompoundTag tag) {
         CitadelServerData data = new CitadelServerData(server);
         if(tag.contains("TickRateTracker")){
-            data.tickRateTracker = new ServerTickRateTracker(server, tag.getCompound("TickRateTracker"));
+            data.tickRateTracker = new ServerTickRateTracker(server, tag.getCompoundOrEmpty("TickRateTracker"));
         }else{
             data.tickRateTracker = new ServerTickRateTracker(server);
         }
@@ -52,8 +50,8 @@ public class CitadelServerData extends SavedData {
         return tickRateTracker;
     }
 
-    @Override
-    public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
+    public CompoundTag save() {
+        CompoundTag tag = new CompoundTag();
         if(tickRateTracker != null){
             tag.put("TickRateTracker", tickRateTracker.toTag());
         }
