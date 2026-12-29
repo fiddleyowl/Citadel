@@ -78,7 +78,7 @@ public class ChunkCache implements LevelReader {
         }
         this.dimType = type;
 
-        minBuildHeight = worldIn.getMinBuildHeight();
+        minBuildHeight = worldIn.getMinY();
         maxBuildHeight = worldIn.getMaxBuildHeight();
     }
 
@@ -108,7 +108,7 @@ public class ChunkCache implements LevelReader {
     }
 
     @Override
-    public int getMinBuildHeight() {
+    public int getMinY() {
         return minBuildHeight;
     }
 
@@ -120,7 +120,7 @@ public class ChunkCache implements LevelReader {
     @NotNull
     @Override
     public BlockState getBlockState(BlockPos pos) {
-        if (pos.getY() >= getMinBuildHeight() && pos.getY() < getMaxBuildHeight()) {
+        if (pos.getY() >= getMinY() && pos.getY() < getMaxBuildHeight()) {
             int i = (pos.getX() >> 4) - this.chunkX;
             int j = (pos.getZ() >> 4) - this.chunkZ;
 
@@ -138,7 +138,7 @@ public class ChunkCache implements LevelReader {
 
     @Override
     public FluidState getFluidState(final BlockPos pos) {
-        if (pos.getY() >= getMinBuildHeight() && pos.getY() < getMaxBuildHeight()) {
+        if (pos.getY() >= getMinY() && pos.getY() < getMaxBuildHeight()) {
             int i = (pos.getX() >> 4) - this.chunkX;
             int j = (pos.getZ() >> 4) - this.chunkZ;
 

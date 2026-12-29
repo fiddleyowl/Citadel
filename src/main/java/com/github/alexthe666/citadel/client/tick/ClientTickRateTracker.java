@@ -43,7 +43,7 @@ public class ClientTickRateTracker extends TickRateTracker {
 
     public void masterTick(){
         super.masterTick();
-        if(client.getTimer() instanceof DeltaTracker.Timer timer){
+        if(client.getDeltaTracker() instanceof DeltaTracker.Timer timer){
             timer.msPerTick = getClientTickRate();
 
         }

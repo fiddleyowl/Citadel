@@ -467,7 +467,7 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
         }
 
         // Check if entity is in a valid state for pathfinding
-        if (this.ourEntity.getY() < (double) level.getMinBuildHeight()) {
+        if (this.ourEntity.getY() < (double) level.getMinY()) {
             return null;
         }
 

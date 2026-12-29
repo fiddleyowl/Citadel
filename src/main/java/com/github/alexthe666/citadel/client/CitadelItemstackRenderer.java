@@ -5,7 +5,7 @@ import com.github.alexthe666.citadel.item.component.CustomRenderDisplay;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.*;
 import com.mojang.math.Axis;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.client.renderer.GameRenderer;
@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.MobEffectTextureManager;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
@@ -29,7 +29,7 @@ import java.util.Random;
 
 public class CitadelItemstackRenderer extends BlockEntityWithoutLevelRenderer {
 
-    private static final ResourceLocation DEFAULT_ICON_TEXTURE = ResourceLocation.parse("citadel:textures/gui/book/icon_default.png");
+    private static final Identifier DEFAULT_ICON_TEXTURE = Identifier.parse("citadel:textures/gui/book/icon_default.png");
 
     private static List<Holder.Reference<MobEffect>> mobEffectList = null;
 
@@ -39,7 +39,7 @@ public class CitadelItemstackRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext displayContext, PoseStack poseStack, MultiBufferSource buffer, int packedLight, int packedOverlay) {
-        float partialTicks = Minecraft.getInstance().getTimer().getGameTimeDeltaTicks();
+        float partialTicks = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
         float ticksExisted = Util.getMillis() / 50F + partialTicks;
         int id = Minecraft.getInstance().player == null ? 0 : Minecraft.getInstance().player.getId();
         if (stack.getItem() == Citadel.FANCY_ITEM.get()) {
@@ -92,7 +92,7 @@ public class CitadelItemstackRenderer extends BlockEntityWithoutLevelRenderer {
                 int time = (int) (Util.getMillis() / 500);
                 effect = mobEffectList.get(time % size);
                 if (effect == null) {
-                    effect = MobEffects.MOVEMENT_SPEED.getDelegate();
+                    effect = MobEffects.SPEED.getDelegate();
                 }
             }
 
@@ -114,7 +114,7 @@ public class CitadelItemstackRenderer extends BlockEntityWithoutLevelRenderer {
             poseStack.popPose();
         }
         if (stack.getItem() == Citadel.ICON_ITEM.get()) {
-            ResourceLocation texture = stack.getOrDefault(Citadel.ICON_LOCATION, DEFAULT_ICON_TEXTURE);
+            Identifier texture = stack.getOrDefault(Citadel.ICON_LOCATION, DEFAULT_ICON_TEXTURE);
             poseStack.pushPose();
             poseStack.translate(0, 0, 0.5F);
             RenderSystem.setShader(GameRenderer::getPositionTexShader);

@@ -4,7 +4,7 @@ import com.github.alexthe666.citadel.CitadelConstants;
 import com.github.alexthe666.citadel.server.event.EventMergeStructureSpawns;
 import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import net.neoforged.neoforge.common.NeoForge;
-import net.neoforged.neoforge.common.util.TriState;
+import net.minecraft.util.TriState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
