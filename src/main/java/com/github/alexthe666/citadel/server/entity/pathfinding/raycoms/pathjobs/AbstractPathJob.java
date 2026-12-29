@@ -161,9 +161,9 @@ public abstract class AbstractPathJob implements Callable<Path> {
         this.restrictionType = AbstractAdvancedPathNavigate.RestrictionType.NONE;
         this.hardXzRestriction = false;
 
-        this.world = new ChunkCache(world, new BlockPos(minX, world.getMinY(), minZ), new BlockPos(maxX, world.getMaxBuildHeight(), maxZ), range, world.dimensionType());
+        this.world = new ChunkCache(world, new BlockPos(minX, world.getMinY(), minZ), new BlockPos(maxX, world.getMaxY() + 1, maxZ), range, world.dimensionType());
 
-        this.start = new BlockPos(start);
+        this.start = start.immutable();
         this.end = end;
 
         this.maxRange = range;
@@ -258,7 +258,7 @@ public abstract class AbstractPathJob implements Callable<Path> {
         this.restrictionType = restrictionType;
         this.hardXzRestriction = hardRestriction;
 
-        this.world = new ChunkCache(world, new BlockPos(minX, world.getMinY(), minZ), new BlockPos(maxX, world.getMaxBuildHeight(), maxZ), range, world.dimensionType());
+        this.world = new ChunkCache(world, new BlockPos(minX, world.getMinY(), minZ), new BlockPos(maxX, world.getMaxY() + 1, maxZ), range, world.dimensionType());
 
         this.start = start;
 

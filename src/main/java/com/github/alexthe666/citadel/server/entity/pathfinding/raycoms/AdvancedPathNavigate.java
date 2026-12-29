@@ -622,7 +622,7 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
                 return handlePathPointOnLadder(pEx);
             } else if (ourEntity.isInWater()) {
                 return handleEntityInWater(oldIndex, pEx);
-            } else if (level.random.nextInt(10) == 0) {
+            } else if (level.getRandom().nextInt(10) == 0) {
                 if (!pEx.isOnLadder() && pExNext != null && pExNext.isOnLadder()) {
                     speedModifier = getSpeedFactor() / 4.0;
                 } else {
@@ -688,7 +688,7 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
 
     private boolean handlePathPointOnLadder(final PathPointExtended pEx) {
         Vec3 vec3 = this.getEntityPosAtNode(this.path.getNextNodeIndex());
-        final BlockPos entityPos = new BlockPos(this.ourEntity.blockPosition());
+        final BlockPos entityPos = this.ourEntity.blockPosition().immutable();
         if (vec3.distanceToSqr(ourEntity.getX(), vec3.y, ourEntity.getZ()) < 0.6 && Math.abs(vec3.y - entityPos.getY()) <= 2.0) {
             //This way he is less nervous and gets up the ladder
             double newSpeed = 0.3;
@@ -846,11 +846,11 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
             int currentIndex = curNode - 1;
             while (currentIndex > 0) {
                 final Vec3 tempoPos = this.getEntityPosAtNode(currentIndex);
-                final Vec3i tempoPosI = new Vec3i((int) Math.round(tempoPos.x), (int) Math.round(tempoPos.y), (int) Math.round(tempoPos.z));
+                final BlockPos tempoPosI = new BlockPos((int) Math.round(tempoPos.x), (int) Math.round(tempoPos.y), (int) Math.round(tempoPos.z));
                 if (mob.blockPosition().closerThan(tempoPosI, 1.0)) {
                     this.path.setNextNodeIndex(currentIndex);
                 } else if (isTracking) {
-                    reached.add(new BlockPos(tempoPosI));
+                    reached.add(tempoPosI);
                 }
                 currentIndex--;
             }
@@ -950,7 +950,7 @@ public class AdvancedPathNavigate extends AbstractAdvancedPathNavigate {
     @Nullable
     @Override
     public PathResult moveAwayFromLivingEntity(final Entity e, final double distance, final double speed) {
-        return moveAwayFromXYZ(new BlockPos(e.blockPosition()), distance, speed, true);
+        return moveAwayFromXYZ(e.blockPosition().immutable(), distance, speed, true);
     }
 
     @Override
