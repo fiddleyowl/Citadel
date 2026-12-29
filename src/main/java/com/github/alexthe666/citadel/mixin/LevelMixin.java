@@ -18,7 +18,7 @@ import java.util.function.Consumer;
 public class LevelMixin {
     @Shadow
     @Final
-    public boolean isClientSide;
+    private boolean isClientSide;
 
     @Inject(at = @At("HEAD"), remap = CitadelConstants.REMAPREFS, cancellable = true, method = "guardEntityTick")
     private void citadel_guardEntityTick(Consumer<Entity> ticker, Entity entity, CallbackInfo ci) {

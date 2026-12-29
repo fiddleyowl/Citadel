@@ -21,7 +21,7 @@ public class ServerLevelMixin {
             method = "tickTime",
             remap = CitadelConstants.REMAPREFS,
             at = @At(value = "CONSTANT", args = "longValue=1"),
-            expect = 2)
+            expect = 1)
     private long citadel_clientSetDayTime(long timeIn) {
         return ServerTickRateTracker.getForServer(server).getDayTimeIncrement(timeIn);
     }
