@@ -5,10 +5,10 @@ package com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.pathjobs
 
 import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.*;
+import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.Path;
@@ -62,8 +62,8 @@ public class PathJobRandomPos extends AbstractPathJob {
         this.minDistFromStart = minDistFromStart;
         this.maxDistToDest = range;
 
-        final Tuple<Direction, Direction> dir = getRandomDirectionTuple(random);
-        this.destination = start.relative(dir.getA(), minDistFromStart).relative(dir.getB(), minDistFromStart);
+        final Pair<Direction, Direction> dir = getRandomDirectionTuple(random);
+        this.destination = start.relative(dir.getFirst(), minDistFromStart).relative(dir.getSecond(), minDistFromStart);
     }
 
     /**
@@ -111,8 +111,8 @@ public class PathJobRandomPos extends AbstractPathJob {
         this.minDistFromStart = minDistFromStart;
         this.maxDistToDest = range;
 
-        final Tuple<Direction, Direction> dir = getRandomDirectionTuple(random);
-        this.destination = start.relative(dir.getA(), minDistFromStart).relative(dir.getB(), minDistFromStart);
+        final Pair<Direction, Direction> dir = getRandomDirectionTuple(random);
+        this.destination = start.relative(dir.getFirst(), minDistFromStart).relative(dir.getSecond(), minDistFromStart);
     }
 
     /**
@@ -121,8 +121,8 @@ public class PathJobRandomPos extends AbstractPathJob {
      * @param random a random object.
      * @return a tuple of two directions.
      */
-    public static Tuple<Direction, Direction> getRandomDirectionTuple(final RandomSource random) {
-        return new Tuple<>(Direction.getRandom(random), Direction.getRandom(random));
+    public static Pair<Direction, Direction> getRandomDirectionTuple(final RandomSource random) {
+        return new Pair<>(Direction.getRandom(random), Direction.getRandom(random));
     }
 
     @Nullable
