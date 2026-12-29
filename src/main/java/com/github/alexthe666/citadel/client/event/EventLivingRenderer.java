@@ -2,11 +2,14 @@ package com.github.alexthe666.citadel.client.event;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.EntityModel;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.bus.api.Event;
 
 public class EventLivingRenderer extends Event {
+    public static final ContextKey<LivingEntity> ENTITY = new ContextKey<>(Identifier.fromNamespaceAndPath("citadel", "living_entity"));
 
     private LivingEntity entity;
     private EntityModel model;
@@ -51,10 +54,10 @@ public class EventLivingRenderer extends Event {
 
     public static class AccessToBufferSource extends EventLivingRenderer {
         private float bodyYRot;
-        private MultiBufferSource bufferSource;
+        private SubmitNodeCollector bufferSource;
         private int packedLight;
 
-        public AccessToBufferSource(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, MultiBufferSource bufferSource, int packedLight) {
+        public AccessToBufferSource(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, SubmitNodeCollector bufferSource, int packedLight) {
             super(entity, model, poseStack, partialTicks);
             this.bodyYRot = bodyYRot;
             this.bufferSource = bufferSource;
@@ -65,7 +68,7 @@ public class EventLivingRenderer extends Event {
             return bodyYRot;
         }
 
-        public MultiBufferSource getBufferSource() {
+        public SubmitNodeCollector getBufferSource() {
             return bufferSource;
         }
 
@@ -76,21 +79,21 @@ public class EventLivingRenderer extends Event {
 
     public static class PreSetupAnimations extends AccessToBufferSource {
 
-        public PreSetupAnimations(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, MultiBufferSource bufferSource, int packedLight) {
+        public PreSetupAnimations(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, SubmitNodeCollector bufferSource, int packedLight) {
             super(entity, model, poseStack, bodyYRot, partialTicks, bufferSource, packedLight);
         }
     }
 
     public static class PostSetupAnimations extends AccessToBufferSource {
 
-        public PostSetupAnimations(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, MultiBufferSource bufferSource, int packedLight) {
+        public PostSetupAnimations(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, SubmitNodeCollector bufferSource, int packedLight) {
             super(entity, model, poseStack, bodyYRot, partialTicks, bufferSource, packedLight);
         }
     }
 
     public static class PostRenderModel extends AccessToBufferSource {
 
-        public PostRenderModel(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, MultiBufferSource bufferSource, int packedLight) {
+        public PostRenderModel(LivingEntity entity, EntityModel model, PoseStack poseStack, float bodyYRot, float partialTicks, SubmitNodeCollector bufferSource, int packedLight) {
             super(entity, model, poseStack, bodyYRot, partialTicks, bufferSource, packedLight);
         }
     }

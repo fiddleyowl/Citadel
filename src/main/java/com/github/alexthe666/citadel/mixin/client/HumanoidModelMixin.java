@@ -3,9 +3,8 @@ package com.github.alexthe666.citadel.mixin.client;
 import com.github.alexthe666.citadel.CitadelConstants;
 import com.github.alexthe666.citadel.client.event.EventPosePlayerHand;
 import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.Model;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
+import com.github.alexthe666.citadel.client.event.EventLivingRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.util.TriState;
@@ -14,18 +13,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.function.Function;
-
 @Mixin(HumanoidModel.class)
-public abstract class HumanoidModelMixin extends Model {
-
-    public HumanoidModelMixin(Function<Identifier, RenderType> p_103110_) {
-        super(p_103110_);
-    }
+public abstract class HumanoidModelMixin {
 
     @Inject(at = @At("HEAD"), remap = CitadelConstants.REMAPREFS, method = "poseRightArm", cancellable = true)
-    private void citadel_poseRightArm(LivingEntity entity, CallbackInfo ci) {
-        EventPosePlayerHand event = new EventPosePlayerHand(entity, (HumanoidModel) ((Model) this), false);
+    private void citadel_poseRightArm(HumanoidRenderState state, CallbackInfo ci) {
+        LivingEntity entity = state.getRenderData(EventLivingRenderer.ENTITY);
+        if (entity == null) return;
+        EventPosePlayerHand event = new EventPosePlayerHand(entity, (HumanoidModel) (Object) this, false);
         NeoForge.EVENT_BUS.post(event);
         if (event.getResult() == TriState.TRUE) {
             ci.cancel();
@@ -34,8 +29,10 @@ public abstract class HumanoidModelMixin extends Model {
 
 
     @Inject(at = @At("HEAD"), remap = CitadelConstants.REMAPREFS, method = "poseLeftArm", cancellable = true)
-    private void citadel_poseLeftArm(LivingEntity entity, CallbackInfo ci) {
-        EventPosePlayerHand event = new EventPosePlayerHand(entity, (HumanoidModel) ((Model) this), true);
+    private void citadel_poseLeftArm(HumanoidRenderState state, CallbackInfo ci) {
+        LivingEntity entity = state.getRenderData(EventLivingRenderer.ENTITY);
+        if (entity == null) return;
+        EventPosePlayerHand event = new EventPosePlayerHand(entity, (HumanoidModel) (Object) this, true);
         NeoForge.EVENT_BUS.post(event);
         if (event.getResult() == TriState.TRUE) {
             ci.cancel();

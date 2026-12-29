@@ -3,20 +3,30 @@ package com.github.alexthe666.citadel.client.render;
 import com.github.alexthe666.citadel.server.block.CitadelLecternBlockEntity;
 import com.github.alexthe666.citadel.server.block.LecternBooks;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.object.book.BookModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.state.LecternRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.block.LecternBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
-public class CitadelLecternRenderer implements BlockEntityRenderer<CitadelLecternBlockEntity> {
+public class CitadelLecternRenderer implements BlockEntityRenderer<CitadelLecternBlockEntity, CitadelLecternRenderer.State> {
+    public static class State extends LecternRenderState {
+        LecternBooks.BookData bookData;
+    }
+
+    private static final BookModel.State BOOK_STATE = BookModel.State.forAnimation(0.0F, 0.1F, 0.9F, 1.2F);
     private final BookModel bookModel;
     public static final Identifier BOOK_PAGE_TEXTURE =  Identifier.parse("citadel:textures/entity/lectern_book_pages.png");
     public static final Identifier BOOK_BINDING_TEXTURE = Identifier.parse("citadel:textures/entity/lectern_book_binding.png");
@@ -25,21 +35,30 @@ public class CitadelLecternRenderer implements BlockEntityRenderer<CitadelLecter
         this.bookModel = new BookModel(context.bakeLayer(ModelLayers.BOOK));
     }
 
-    public void render(CitadelLecternBlockEntity blockEntity, float partialTicks, PoseStack poseStack, MultiBufferSource bufferSource, int i, int j) {
+    @Override
+    public State createRenderState() {
+        return new State();
+    }
+
+    @Override
+    public void extractRenderState(CitadelLecternBlockEntity blockEntity, State state, float partialTicks, Vec3 cameraPosition, ModelFeatureRenderer.CrumblingOverlay breakProgress) {
+        BlockEntityRenderer.super.extractRenderState(blockEntity, state, partialTicks, cameraPosition, breakProgress);
         BlockState blockstate = blockEntity.getBlockState();
-        if (blockstate.getValue(LecternBlock.HAS_BOOK)) {
-            LecternBooks.BookData bookData = LecternBooks.BOOKS.getOrDefault(BuiltInRegistries.ITEM.getKey(blockEntity.getBook().getItem()), EMPTY_BOOK_DATA);
+        state.hasBook = blockstate.getValue(LecternBlock.HAS_BOOK);
+        state.yRot = blockstate.getValue(LecternBlock.FACING).getClockWise().toYRot();
+        state.bookData = LecternBooks.BOOKS.getOrDefault(BuiltInRegistries.ITEM.getKey(blockEntity.getBook().getItem()), EMPTY_BOOK_DATA);
+    }
+
+    @Override
+    public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
+        if (state.hasBook) {
             poseStack.pushPose();
             poseStack.translate(0.5D, 1.0625D, 0.5D);
-            float f = blockstate.getValue(LecternBlock.FACING).getClockWise().toYRot();
-            poseStack.mulPose(Axis.YP.rotationDegrees(-f));
-            poseStack.mulPose(Axis.ZP.rotationDegrees(67.5F));
+            poseStack.rotateDegrees(Axis.YP, -state.yRot);
+            poseStack.rotateDegrees(Axis.ZP, 67.5F);
             poseStack.translate(0.0D, -0.125D, 0.0D);
-            this.bookModel.setupAnim(0.0F, 0.1F, 0.9F, 1.2F);
-            VertexConsumer pages = bufferSource.getBuffer(RenderType.entityCutoutNoCull(BOOK_PAGE_TEXTURE));
-            this.bookModel.render(poseStack, pages, i, j, bookData.getPageColor());
-            VertexConsumer binding = bufferSource.getBuffer(RenderType.entityCutoutNoCull(BOOK_BINDING_TEXTURE));
-            this.bookModel.render(poseStack, binding, i, j, bookData.getBindingColor());
+            collector.submitModel(bookModel, BOOK_STATE, poseStack, RenderTypes.entityCutout(BOOK_PAGE_TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, ARGB.opaque(state.bookData.getPageColor()), null, 0);
+            collector.submitModel(bookModel, BOOK_STATE, poseStack, RenderTypes.entityCutout(BOOK_BINDING_TEXTURE), state.lightCoords, OverlayTexture.NO_OVERLAY, ARGB.opaque(state.bookData.getBindingColor()), null, 0);
             poseStack.popPose();
         }
     }

@@ -1,10 +1,13 @@
 package com.github.alexthe666.citadel.client.model.basic;
 
+import com.github.alexthe666.citadel.client.event.EventLivingRenderer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
@@ -40,6 +43,19 @@ public abstract class BasicEntityModel<T extends Entity> extends EntityModel<Ent
     }
 
     public abstract Iterable<BasicModelPart> parts();
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public void setupAnim(EntityRenderState state) {
+        LivingEntity entity = state.getRenderData(EventLivingRenderer.ENTITY);
+        if (entity != null && state instanceof LivingEntityRenderState living) {
+            young = living.isBaby;
+            riding = entity.isPassenger() && entity.getVehicle().shouldRiderSit();
+            attackTime = entity.getSwingAnimation(state.partialTick);
+            prepareMobModel((T) entity, living.walkAnimationPos, living.walkAnimationSpeed, state.partialTick);
+            setupAnim((T) entity, living.walkAnimationPos, living.walkAnimationSpeed, state.ageInTicks, living.yRot, living.xRot);
+        }
+    }
 
     public abstract void setupAnim(T p_102618_, float p_102619_, float p_102620_, float p_102621_, float p_102622_, float p_102623_);
 
