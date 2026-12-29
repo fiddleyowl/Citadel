@@ -13,6 +13,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.level.BaseSpawner;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
@@ -46,6 +47,7 @@ public class EntityLinkButton extends Button {
         if (model == null) {
             Entity newEntity = data.entity().create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
             if (newEntity != null) {
+                BaseSpawner.SET_DISPLAY_ENTITY_ID.process(newEntity);
                 renderedEntities.put(data.entity(), newEntity);
             }
             model = renderedEntities.get(data.entity());

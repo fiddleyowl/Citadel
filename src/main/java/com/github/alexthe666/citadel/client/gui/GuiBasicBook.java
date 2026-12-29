@@ -50,6 +50,7 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
 import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.BaseSpawner;
 import net.minecraft.world.level.storage.TagValueInput;
 import org.joml.Vector3f;
 import org.apache.commons.io.IOUtils;
@@ -434,6 +435,10 @@ public abstract class GuiBasicBook extends Screen {
                 try {
                     model = renderedEntities.computeIfAbsent(data.entity(), entityType -> {
                         Entity entity = entityType.create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
+                        if (entity == null) {
+                            return null;
+                        }
+                        BaseSpawner.SET_DISPLAY_ENTITY_ID.process(entity);
                         if (data.entityData().isPresent()) {
                             try {
                                 CompoundTag tag = NbtUtils.snbtToStructure(data.entityData().orElseThrow());
