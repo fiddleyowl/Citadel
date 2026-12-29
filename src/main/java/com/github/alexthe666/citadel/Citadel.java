@@ -57,31 +57,31 @@ import java.util.List;
 import java.util.function.Supplier;
 
 @Mod("citadel")
-@EventBusSubscriber(bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber
 public class Citadel {
     public static final Logger LOGGER = LogManager.getLogger("citadel");
     private static final String PROTOCOL_VERSION = Integer.toString(1);
 
     public static ServerProxy PROXY = unsafeRunForDist(() -> ClientProxy::new, () -> ServerProxy::new);
     public static List<String> PATREONS = new ArrayList<>();
-    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(BuiltInRegistries.ITEM, "citadel");
-    public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(BuiltInRegistries.BLOCK, "citadel");
+    public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("citadel");
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("citadel");
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(BuiltInRegistries.BLOCK_ENTITY_TYPE, "citadel");
     public static final DeferredRegister.DataComponents DATA_COMPONENTS = DeferredRegister.createDataComponents(Registries.DATA_COMPONENT_TYPE, "citadel");
 
-    public static final DeferredHolder<Item, ItemCitadelDebug> DEBUG_ITEM = ITEMS.register("debug", () -> new ItemCitadelDebug(new Item.Properties()));
-    public static final DeferredHolder<Item, ItemCitadelBook> CITADEL_BOOK = ITEMS.register("citadel_book", () -> new ItemCitadelBook(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, ItemCustomRender> EFFECT_ITEM = ITEMS.register("effect_item", () -> new ItemCustomRender(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, ItemCustomRender> FANCY_ITEM = ITEMS.register("fancy_item", () -> new ItemCustomRender(new Item.Properties().stacksTo(1)));
-    public static final DeferredHolder<Item, ItemCustomRender> ICON_ITEM = ITEMS.register("icon_item", () -> new ItemCustomRender(new Item.Properties().stacksTo(1)));
+    public static final DeferredHolder<Item, ItemCitadelDebug> DEBUG_ITEM = ITEMS.registerItem("debug", ItemCitadelDebug::new);
+    public static final DeferredHolder<Item, ItemCitadelBook> CITADEL_BOOK = ITEMS.registerItem("citadel_book", ItemCitadelBook::new, properties -> properties.stacksTo(1));
+    public static final DeferredHolder<Item, ItemCustomRender> EFFECT_ITEM = ITEMS.registerItem("effect_item", ItemCustomRender::new, properties -> properties.stacksTo(1));
+    public static final DeferredHolder<Item, ItemCustomRender> FANCY_ITEM = ITEMS.registerItem("fancy_item", ItemCustomRender::new, properties -> properties.stacksTo(1));
+    public static final DeferredHolder<Item, ItemCustomRender> ICON_ITEM = ITEMS.registerItem("icon_item", ItemCustomRender::new, properties -> properties.stacksTo(1));
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<CustomRenderDisplay>> CUSTOM_RENDER_DISPLAY = DATA_COMPONENTS.registerComponentType("custom_render_display", builder -> builder.persistent(CustomRenderDisplay.CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> ICON_LOCATION = DATA_COMPONENTS.registerComponentType("icon_location", builder -> builder.persistent(Identifier.CODEC).networkSynchronized(Identifier.STREAM_CODEC));
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceKey<MobEffect>>> DISPLAY_EFFECT = DATA_COMPONENTS.registerComponentType("display_effect", builder -> builder.persistent(ResourceKey.codec(Registries.MOB_EFFECT)).networkSynchronized(ResourceKey.streamCodec(Registries.MOB_EFFECT)));
 
-    public static final Supplier<Block> LECTERN = BLOCKS.register("lectern", () -> new CitadelLecternBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN)));
+    public static final Supplier<Block> LECTERN = BLOCKS.registerBlock("lectern", CitadelLecternBlock::new, () -> BlockBehaviour.Properties.ofFullCopy(Blocks.LECTERN));
 
-    public static final Supplier<BlockEntityType<CitadelLecternBlockEntity>> LECTERN_BE = BLOCK_ENTITIES.register("lectern", () -> BlockEntityType.Builder.of(CitadelLecternBlockEntity::new, LECTERN.get()).build(null));
+    public static final Supplier<BlockEntityType<CitadelLecternBlockEntity>> LECTERN_BE = BLOCK_ENTITIES.register("lectern", () -> new BlockEntityType<>(CitadelLecternBlockEntity::new, LECTERN.get()));
 
     public Citadel(ModContainer modContainer, IEventBus bus) {
         ITEMS.register(bus);
@@ -92,10 +92,10 @@ public class Citadel {
         serializers.register(bus);
         serializers.register("mob_spawn_probability", SpawnProbabilityModifier::makeCodec);
         // Only register ClientProxy to event bus - ServerProxy has no @SubscribeEvent methods
-        if (FMLEnvironment.dist.isClient()) {
+        if (FMLEnvironment.getDist().isClient()) {
             NeoForge.EVENT_BUS.register(PROXY);
         }
-        modContainer.registerConfig(ModConfig.Type.COMMON, ConfigHolder.SERVER_SPEC);
+        modContainer.registerConfig(ModConfig.Type.LOCAL, ConfigHolder.SERVER_SPEC, "citadel-common.toml");
         NeoForge.EVENT_BUS.register(new CitadelEvents());
         // Register NeoForge bus events (non-mod lifecycle events)
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, Citadel::onServerAboutToStart);
@@ -161,7 +161,7 @@ public class Citadel {
     }
 
     private static <T> T unsafeRunForDist(Supplier<Supplier<T>> clientTarget, Supplier<Supplier<T>> serverTarget) {
-        return switch (FMLEnvironment.dist) {
+        return switch (FMLEnvironment.getDist()) {
             case CLIENT -> clientTarget.get().get();
             case DEDICATED_SERVER -> serverTarget.get().get();
         };
