@@ -38,6 +38,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -61,6 +62,7 @@ import java.io.InputStream;
 import java.util.*;
 
 public abstract class GuiBasicBook extends Screen {
+    public static final ContextKey<Boolean> BOOK_PREVIEW = new ContextKey<>(Identifier.parse("citadel:book_preview"));
 
     private static final Identifier BOOK_PAGE_TEXTURE = Identifier.parse("citadel:textures/gui/book/book_pages.png");
     private static final Identifier BOOK_BINDING_TEXTURE = Identifier.parse("citadel:textures/gui/book/book_binding.png");
@@ -174,6 +176,7 @@ public abstract class GuiBasicBook extends Screen {
         quaternion.mul(Axis.ZP.rotationDegrees((float) zRot));
         int radius = Math.max(1, Math.round(2 * scale * Math.max(entity.getBbWidth(), entity.getBbHeight())));
         EntityRenderState state = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, 1.0F);
+        state.setRenderData(BOOK_PREVIEW, true);
         guiGraphics.entity(state, scale, new Vector3f(), quaternion, quaternion1.conjugate(), posX - radius, posY - radius, posX + radius, posY + radius);
         entity.setYRot(0);
         entity.setXRot(0);
