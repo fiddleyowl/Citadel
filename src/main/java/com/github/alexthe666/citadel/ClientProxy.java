@@ -71,7 +71,7 @@ public class ClientProxy extends ServerProxy {
     private Map<ItemStack, Float> mouseOverProgresses = new HashMap<>();
     private ItemStack lastHoveredItem = null;
     private Tetris aprilFoolsTetrisGame = null;
-    public static final Identifier RAINBOW_AURA_POST_SHADER = Identifier.parse("citadel:shaders/post/rainbow_aura.json");
+    public static final Identifier RAINBOW_AURA_POST_SHADER = Identifier.parse("citadel:rainbow_aura");
 
     public ClientProxy() {
         super();
@@ -333,9 +333,5 @@ public class ClientProxy extends ServerProxy {
             }
         }
         return true;
-    }
-
-    @SubscribeEvent
-    public void postRenderStage(RenderLevelStageEvent event) {
     }
 }

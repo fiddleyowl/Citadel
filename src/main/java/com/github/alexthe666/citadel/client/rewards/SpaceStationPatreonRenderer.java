@@ -46,7 +46,7 @@ public class SpaceStationPatreonRenderer extends CitadelPatreonRenderer {
         ClientProxy.CITADEL_MODEL.resetToDefaultPose();
         if(CitadelConstants.debugShaders()){
             PostEffectRegistry.renderEffectForNextTick(ClientProxy.RAINBOW_AURA_POST_SHADER);
-            buffer.submitModel(ClientProxy.CITADEL_MODEL, new EntityRenderState(), matrixStackIn, CitadelShaderRenderTypes.getRainbowAura(CITADEL_TEXTURE), light, OverlayTexture.NO_OVERLAY, 0);
+            PostEffectRegistry.getSubmitNodeCollector(ClientProxy.RAINBOW_AURA_POST_SHADER).submitModel(ClientProxy.CITADEL_MODEL, new EntityRenderState(), matrixStackIn, CitadelShaderRenderTypes.getRainbowAura(CITADEL_TEXTURE), light, OverlayTexture.NO_OVERLAY, 0);
         }else{
             buffer.submitModel(ClientProxy.CITADEL_MODEL, new EntityRenderState(), matrixStackIn, RenderTypes.entityCutout(CitadelTextureManager.getColorMappedTexture(resourceLocation, CITADEL_TEXTURE, colors)), light, OverlayTexture.NO_OVERLAY, 0);
             buffer.submitModel(ClientProxy.CITADEL_MODEL, new EntityRenderState(), matrixStackIn, RenderTypes.eyes(CITADEL_LIGHTS_TEXTURE), light, OverlayTexture.NO_OVERLAY, 0);

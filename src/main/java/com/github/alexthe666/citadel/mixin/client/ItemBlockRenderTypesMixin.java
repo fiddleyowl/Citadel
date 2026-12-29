@@ -2,27 +2,28 @@ package com.github.alexthe666.citadel.mixin.client;
 
 import com.github.alexthe666.citadel.CitadelConstants;
 import com.github.alexthe666.citadel.client.event.EventGetFluidRenderType;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.block.FluidRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.world.level.material.FluidState;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.util.TriState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
+import com.llamalad7.mixinextras.sugar.Local;
 
-@Mixin(ItemBlockRenderTypes.class)
+@Mixin(FluidRenderer.class)
 public class ItemBlockRenderTypesMixin {
 
 
-    @Inject(at = @At("TAIL"), remap = CitadelConstants.REMAPREFS, cancellable = true,
-            method = "getRenderLayer")
-    private static void citadel_getFluidRenderLayer(FluidState fluidState, CallbackInfoReturnable<RenderType> cir) {
-        EventGetFluidRenderType event = new EventGetFluidRenderType(fluidState, cir.getReturnValue());
+    @ModifyExpressionValue(method = "tesselate", remap = CitadelConstants.REMAPREFS,
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/block/FluidModel;layer()Lnet/minecraft/client/renderer/chunk/ChunkSectionLayer;"))
+    private ChunkSectionLayer citadel_getFluidRenderLayer(ChunkSectionLayer original, @Local(argsOnly = true) FluidState fluidState) {
+        EventGetFluidRenderType event = new EventGetFluidRenderType(fluidState, original);
         NeoForge.EVENT_BUS.post(event);
         if (event.getResult() == TriState.TRUE) {
-            cir.setReturnValue(event.getRenderType());
+            return event.getRenderType();
         }
+        return original;
     }
 }
