@@ -9,19 +9,20 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
-import net.minecraft.util.random.WeightedRandomList;
+import net.minecraft.util.random.WeightedList;
+import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.StructureManager;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 
 @Mixin(ChunkGenerator.class)
 public class ChunkGeneratorMixin {
-    @ModifyReturnValue(at = @At("RETURN"), remap = CitadelConstants.REMAPREFS, method = "getMobsAt(Lnet/minecraft/core/Holder;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/util/random/WeightedRandomList;")
-    private WeightedRandomList<MobSpawnSettings.SpawnerData> citadel_getMobsAt(WeightedRandomList<MobSpawnSettings.SpawnerData> original, Holder<Biome> biome, StructureManager structureManager, MobCategory mobCategory, BlockPos pos) {
-        WeightedRandomList<MobSpawnSettings.SpawnerData> biomeSpawns = biome.value().getMobSettings().getMobs(mobCategory);
+    // Only the first return supplies a structure override. The fallback already uses the local spawn settings.
+    @ModifyReturnValue(at = @At(value = "RETURN", ordinal = 0), remap = CitadelConstants.REMAPREFS, method = "getMobsAt(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/level/StructureManager;Lnet/minecraft/world/entity/MobCategory;Lnet/minecraft/core/BlockPos;)Lnet/minecraft/util/random/WeightedList;")
+    private WeightedList<MobSpawnSettings.SpawnerData> citadel_getMobsAt(WeightedList<MobSpawnSettings.SpawnerData> original, Level level, StructureManager structureManager, MobCategory mobCategory, BlockPos pos) {
+        WeightedList<MobSpawnSettings.SpawnerData> biomeSpawns = level.environmentAttributes().getValue(EnvironmentAttributes.NATURAL_MOB_SPAWNS, pos).getMobsToSpawn(mobCategory);
         if (biomeSpawns != original) {
             EventMergeStructureSpawns event = new EventMergeStructureSpawns(structureManager, pos, mobCategory, original, biomeSpawns);
             NeoForge.EVENT_BUS.post(event);
