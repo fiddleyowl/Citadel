@@ -1,12 +1,10 @@
 package com.github.alexthe666.citadel.client.gui;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.network.chat.Component;
@@ -31,7 +29,6 @@ public class LinkButton extends Button {
         this(book, x, y, width, height, component, ItemStack.EMPTY, onPress);
     }
 
-    @Override
     public int getFGColor() {
         return this.isHovered ? book.getWidgetColor() : this.active ? 0X94745A : 10526880;
     }
@@ -40,7 +37,7 @@ public class LinkButton extends Button {
         int i = 1;
         if (!this.active) {
             i = 0;
-        } else if (this.isHoveredOrFocused()) {
+        } else if (this.isHovered() || this.isFocused()) {
             i = 2;
         }
 
@@ -49,21 +46,15 @@ public class LinkButton extends Button {
 
 
     @Override
-    public void renderWidget(GuiGraphics guiGraphics, int guiX, int guiY, float partialTicks) {
+    protected void extractContents(GuiGraphicsExtractor guiGraphics) {
         Minecraft minecraft = Minecraft.getInstance();
         Font font = minecraft.font;
-        RenderSystem.setShader(GameRenderer::getPositionTexShader);
-        RenderSystem.setShaderTexture(0, book.getBookButtonsTexture());
-        RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, this.alpha);
         int i = this.getTextureY();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableDepthTest();
 
 
 
-        guiGraphics.blit(book.getBookButtonsTexture(), this.getX(), this.getY(), 0, 46 + i * 20, this.width / 2, this.height);
-        guiGraphics.blit(book.getBookButtonsTexture(), this.getX() + this.width / 2, this.getY(), 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height);
+        guiGraphics.blit(GuiPipeline.TEXTURED, book.getBookButtonsTexture(), this.getX(), this.getY(), 0, 46 + i * 20, this.width / 2, this.height, 256, 256, 0xFFFFFF | Mth.ceil(this.alpha * 255.0F) << 24);
+        guiGraphics.blit(GuiPipeline.TEXTURED, book.getBookButtonsTexture(), this.getX() + this.width / 2, this.getY(), 200 - this.width / 2, 46 + i * 20, this.width / 2, this.height, 256, 256, 0xFFFFFF | Mth.ceil(this.alpha * 255.0F) << 24);
         if(this.isHovered){
             int color = book.getWidgetColor();
             int r = (color & 0xFF0000) >> 16;
@@ -77,20 +68,19 @@ public class LinkButton extends Button {
         int j = getFGColor();
         int itemTextOffset = previewStack.isEmpty() ? 0 : 8;
         if(!previewStack.isEmpty()){
-            ItemRenderer itemRenderer =  Minecraft.getInstance().getItemRenderer();
-            guiGraphics.renderItem(previewStack, this.getX() + 2, this.getY() + 1);
+            guiGraphics.item(previewStack, this.getX() + 2, this.getY() + 1);
         }
         drawTextOf(guiGraphics, font, this.getMessage(), this.getX() + itemTextOffset + this.width / 2, this.getY() + (this.height - 8) / 2, j | Mth.ceil(this.alpha * 255.0F) << 24);
     }
 
-    public static void drawTextOf(GuiGraphics guiGraphics, Font font, Component component, int x, int y, int color) {
+    public static void drawTextOf(GuiGraphicsExtractor guiGraphics, Font font, Component component, int x, int y, int color) {
         FormattedCharSequence formattedcharsequence = component.getVisualOrderText();
-        guiGraphics.drawString(font, formattedcharsequence, (float)(x - font.width(formattedcharsequence) / 2), (float)y, color, false);
+        guiGraphics.text(font, formattedcharsequence, x - font.width(formattedcharsequence) / 2, y, color, false);
     }
 
     @Override
     public void playDownSound(SoundManager soundManager) {
-        soundManager.play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+        soundManager.play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
     }
 
 }

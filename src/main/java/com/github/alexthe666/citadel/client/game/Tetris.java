@@ -1,17 +1,12 @@
 package com.github.alexthe666.citadel.client.game;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
-import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.world.level.block.sounds.BlockSoundCollection;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
-import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Vec3i;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -20,7 +15,6 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.Rotation;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.model.data.ModelData;
 
 import java.awt.*;
 import java.util.Arrays;
@@ -68,7 +62,7 @@ public class Tetris {
                 fallingShape = null;
             } else {
                 float f = 0.15F;
-                if (InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), InputConstants.KEY_DOWN)) {
+                if (InputConstants.isKeyDown(InputConstants.KEY_DOWN)) {
                     f = 1F;
                 }
                 fallingY += f;
@@ -97,7 +91,7 @@ public class Tetris {
                     }
                 }
                 int cleared = 0;
-                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_LEVELUP, 1.0F));
+                Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PLAYER_LEVELUP)));
                 for (int i = 0; i < flashingLayer.length; i++) {
                     if (flashingLayer[i]) {
                         cleared++;
@@ -146,7 +140,7 @@ public class Tetris {
             if (x >= 0 && x < 10 && y >= 0 && y < HEIGHT) {
                 if (y >= HEIGHT - 1) {
                     gameOver = true;
-                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.PLAYER_DEATH, 1.0F));
+                    Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.PLAYER_DEATH)));
                 }
                 if (settledBlocks[x][y] == null) {
                     settledBlocks[x][y] = fallingBlock;
@@ -167,10 +161,12 @@ public class Tetris {
             }
         }
         if (flag) {
-            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.0F));
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.EXPERIENCE_ORB_PICKUP)));
             flashFor = 20;
         }
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(fallingBlock.getSoundType().getPlaceSound(), 1.0F));
+        fallingBlock.getSounds().map(BlockSoundCollection::createIdsForBlockSoundSet)
+                .flatMap(sounds -> BuiltInRegistries.SOUND_EVENT.get(sounds.placeSound()))
+                .ifPresent(sound -> Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(sound)));
     }
 
     private boolean isBlocksInOffset(int xOffset, int yOffset) {
@@ -192,7 +188,7 @@ public class Tetris {
     }
 
     private boolean keyPressed(int keyId) {
-        if (keyCooldown == 0 && InputConstants.isKeyDown(Minecraft.getInstance().getWindow().getWindow(), keyId)) {
+        if (keyCooldown == 0 && InputConstants.isKeyDown(keyId)) {
             keyCooldown = 4;
             return true;
         }
@@ -203,9 +199,8 @@ public class Tetris {
         BlockState randomState = Blocks.DIRT.defaultBlockState();
         for (int tries = 0; tries < 5; tries++) {
             try{
-                BlockState block = BuiltInRegistries.BLOCK.getAny().get().getDelegate().value().defaultBlockState();
-                BakedModel blockModel = Minecraft.getInstance().getBlockRenderer().getBlockModel(block);
-                if (!block.is(Blocks.GLOWSTONE) && !blockModel.isCustomRenderer() && blockModel.getRenderTypes(block, random, ModelData.EMPTY).contains(RenderType.solid())) {
+                BlockState block = BuiltInRegistries.BLOCK.getAny().get().value().defaultBlockState();
+                if (!block.is(Blocks.GLOWSTONE) && block.isSolidRender()) {
                     randomState = block;
                     break;
                 }
@@ -246,34 +241,26 @@ public class Tetris {
         return xIn;
     }
 
-    private void renderTetromino(TetrominoShape shape, BlockState blockState, Rotation fallingRotation, float x, float y, float scale, float offsetX, float offsetY) {
+    private void renderTetromino(GuiGraphicsExtractor guiGraphics, TetrominoShape shape, BlockState blockState, Rotation fallingRotation, float x, float y, float scale, float offsetX, float offsetY) {
         for (Vec3i vec : shape.getRelativePositions()) {
             Vec3i vec2 = transform(vec, fallingRotation, Vec3i.ZERO);
-            renderBlockState(blockState, offsetX + (x + vec2.getX()) * scale, offsetY + (y + vec2.getY()) * scale, scale);
+            renderBlockState(guiGraphics, blockState, offsetX + (x + vec2.getX()) * scale, offsetY + (y + vec2.getY()) * scale, scale);
         }
     }
 
-    private void renderBlockState(BlockState state, float offsetX, float offsetY, float size) {
-        TextureAtlasSprite sprite = Minecraft.getInstance().getBlockRenderer().getBlockModel(state).getParticleIcon(ModelData.EMPTY);
-        BufferBuilder bufferbuilder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX);
+    private void renderBlockState(GuiGraphicsExtractor guiGraphics, BlockState state, float offsetX, float offsetY, float size) {
+        TextureAtlasSprite sprite = Minecraft.getInstance().getModelManager().getBlockStateModelSet().getParticleMaterial(state).sprite();
         float f = size * 0.5F;
-        bufferbuilder.addVertex(-f + offsetX, f + offsetY, 80.0F).setUv(sprite.getU0(), sprite.getV1());
-        bufferbuilder.addVertex(f + offsetX, f + offsetY, 80.0F).setUv(sprite.getU1(), sprite.getV1());
-        bufferbuilder.addVertex(f + offsetX, -f + offsetY, 80.0F).setUv(sprite.getU1(), sprite.getV0());
-        bufferbuilder.addVertex(-f + offsetX, -f + offsetY, 80.0F).setUv(sprite.getU0(), sprite.getV0());
-        BufferUploader.drawWithShader(bufferbuilder.buildOrThrow());
+        guiGraphics.blitSprite(GuiPipeline.TEXTURED, sprite, Math.round(offsetX - f), Math.round(offsetY - f), Math.round(size), Math.round(size));
     }
 
-    public void render(TitleScreen screen, GuiGraphics guiGraphics, float partialTick) {
+    public void render(TitleScreen screen, GuiGraphicsExtractor guiGraphics, float partialTick) {
         float scale = Math.min(screen.width / 15F, screen.height / (float) HEIGHT);
         float offsetX = screen.width / 2F - scale * 5F;
         float offsetY = scale * 0.5F;
         if (started) {
-            guiGraphics.fill(RenderType.guiOverlay(), (int) (screen.width * 0.05F), (int) (screen.height * 0.3F), (int) (screen.width * 0.05F) + 70, (int) (screen.height * 0.5F),  -1873784752);
-            guiGraphics.fill(RenderType.guiOverlay(), (int) (screen.width * 0.7F), (int) (screen.height * 0.3F), (int) (screen.width * 0.7F) + 130, (int) (screen.height * 0.84F),  -1873784752);
-            RenderSystem.setShader(GameRenderer::getPositionTexShader);
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+            guiGraphics.fill((int) (screen.width * 0.05F), (int) (screen.height * 0.3F), (int) (screen.width * 0.05F) + 70, (int) (screen.height * 0.5F),  -1873784752);
+            guiGraphics.fill((int) (screen.width * 0.7F), (int) (screen.height * 0.3F), (int) (screen.width * 0.7F) + 130, (int) (screen.height * 0.84F),  -1873784752);
             for (int i = 0; i < settledBlocks.length; i++) {
                 int max = settledBlocks[i].length;
                 for (int j = 0; j < max; j++) {
@@ -282,37 +269,37 @@ public class Tetris {
                         state = Blocks.GLOWSTONE.defaultBlockState();
                     }
                     if (state != null) {
-                        renderBlockState(state, offsetX + i * scale, offsetY + (max - j - 1) * scale, scale);
+                        renderBlockState(guiGraphics, state, offsetX + i * scale, offsetY + (max - j - 1) * scale, scale);
                     }
                 }
             }
             if (fallingShape != null) {
                 float lerpedFallingY = prevFallingY + (fallingY - prevFallingY) * partialTick;
-                renderTetromino(fallingShape, fallingBlock, fallingRotation, fallingX, lerpedFallingY, scale, offsetX, offsetY);
+                renderTetromino(guiGraphics, fallingShape, fallingBlock, fallingRotation, fallingX, lerpedFallingY, scale, offsetX, offsetY);
             }
             if (nextShape != null) {
-                renderTetromino(nextShape, nextBlock, Rotation.NONE, 0, 0, scale, screen.width * 0.85F, screen.height * 0.4F);
+                renderTetromino(guiGraphics, nextShape, nextBlock, Rotation.NONE, 0, 0, scale, screen.width * 0.85F, screen.height * 0.4F);
             }
             float hue = (System.currentTimeMillis() % 6000) / 6000f;
             int rainbow = Color.HSBtoRGB(hue, 0.6f, 1);
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().scale(2, 2, 2);
-            guiGraphics.drawCenteredString(Minecraft.getInstance().font, "SCORE", (int) (screen.width * 0.065F), (int) (screen.height * 0.175F), rainbow);
-            guiGraphics.drawCenteredString(Minecraft.getInstance().font, "" + score, (int) (screen.width * 0.065F), (int) (screen.height * 0.175F) + 10, rainbow);
-            guiGraphics.pose().popPose();
-            guiGraphics.drawString(Minecraft.getInstance().font, "[LEFT ARROW] move left", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F), rainbow);
-            guiGraphics.drawString(Minecraft.getInstance().font, "[RIGHT ARROW] move right", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 10, rainbow);
-            guiGraphics.drawString(Minecraft.getInstance().font, "[UP ARROW] rotate", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 20, rainbow);
-            guiGraphics.drawString(Minecraft.getInstance().font, "[DOWN ARROW] quick drop", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 30, rainbow);
-            guiGraphics.drawString(Minecraft.getInstance().font, "[T] start over", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 50, rainbow);
-            guiGraphics.drawString(Minecraft.getInstance().font, "Happy april fools from Citadel", 5, 5, rainbow);
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.pose().scale(2, 2);
+            guiGraphics.centeredText(Minecraft.getInstance().font, "SCORE", (int) (screen.width * 0.065F), (int) (screen.height * 0.175F), rainbow);
+            guiGraphics.centeredText(Minecraft.getInstance().font, "" + score, (int) (screen.width * 0.065F), (int) (screen.height * 0.175F) + 10, rainbow);
+            guiGraphics.pose().popMatrix();
+            guiGraphics.text(Minecraft.getInstance().font, "[LEFT ARROW] move left", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F), rainbow);
+            guiGraphics.text(Minecraft.getInstance().font, "[RIGHT ARROW] move right", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 10, rainbow);
+            guiGraphics.text(Minecraft.getInstance().font, "[UP ARROW] rotate", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 20, rainbow);
+            guiGraphics.text(Minecraft.getInstance().font, "[DOWN ARROW] quick drop", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 30, rainbow);
+            guiGraphics.text(Minecraft.getInstance().font, "[T] start over", (int) (screen.width * 0.71F), (int) (screen.height * 0.55F) + 50, rainbow);
+            guiGraphics.text(Minecraft.getInstance().font, "Happy april fools from Citadel", 5, 5, rainbow);
             if(gameOver){
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate((int) (screen.width * 0.5F), (int) (screen.height * 0.5F), 150);
-                guiGraphics.pose().scale(3 + (float) Math.sin(hue * Math.PI) * 0.4F, 3 + (float) Math.sin(hue * Math.PI) * 0.4F, 3 + (float) Math.sin(hue * Math.PI) * 0.4F);
-                guiGraphics.pose().mulPose(Axis.ZP.rotationDegrees((float) Math.sin(hue * Math.PI) * 10));
-                guiGraphics.drawCenteredString(Minecraft.getInstance().font, "GAME OVER", 0, 0, rainbow);
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate((int) (screen.width * 0.5F), (int) (screen.height * 0.5F));
+                guiGraphics.pose().scale(3 + (float) Math.sin(hue * Math.PI) * 0.4F);
+                guiGraphics.pose().rotate((float) Math.toRadians(Math.sin(hue * Math.PI) * 10));
+                guiGraphics.centeredText(Minecraft.getInstance().font, "GAME OVER", 0, 0, rainbow);
+                guiGraphics.pose().popMatrix();
             }
         }
     }

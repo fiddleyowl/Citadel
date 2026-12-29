@@ -2,21 +2,22 @@ package com.github.alexthe666.citadel.mixin.client;
 
 import com.github.alexthe666.citadel.CitadelConstants;
 import com.github.alexthe666.citadel.client.event.EventRenderSplashText;
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import net.neoforged.neoforge.common.NeoForge;
 import net.minecraft.util.TriState;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Mutable;
 import org.spongepowered.asm.mixin.Shadow;
-import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.client.gui.components.SplashRenderer;
 
 @Mixin(SplashRenderer.class)
@@ -25,48 +26,31 @@ public class SplashRendererMixin {
     @Mutable
     @Shadow
     @Final
-    private String splash;
+    private Component splash;
 
-    @Unique private int citadel$splashTextColor = -1;
-
-    @Inject(
-            method = "render(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/client/gui/Font;I)V",
-            remap = CitadelConstants.REMAPREFS,
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lcom/mojang/blaze3d/vertex/PoseStack;mulPose(Lorg/joml/Quaternionf;)V",
-                    shift = At.Shift.BEFORE
-            ))
-    protected void citadel_preRenderSplashText(GuiGraphics guiGraphics, int width, Font font, int loadProgress, CallbackInfo ci) {
-        guiGraphics.pose().pushPose();
-        EventRenderSplashText.Pre event = new EventRenderSplashText.Pre(splash, guiGraphics, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks(), 16776960);
+    @Inject(method = "extractRenderState", remap = CitadelConstants.REMAPREFS, at = @At("HEAD"), cancellable = true)
+    protected void citadel_preRenderSplashText(GuiGraphicsExtractor guiGraphics, int width, Font font, float alpha, CallbackInfo ci) {
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(width / 2.0F + 123.0F, 69.0F);
+        EventRenderSplashText.Pre event = new EventRenderSplashText.Pre(splash.getString(), guiGraphics, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks(), 16776960);
         NeoForge.EVENT_BUS.post(event);
 
         if (event.getResult() == TriState.TRUE) {
-            splash = event.getSplashText();
-            citadel$splashTextColor = event.getSplashTextColor();
+            splash = Component.literal(event.getSplashText()).withColor(event.getSplashTextColor());
+            float phase = 1.8F - Mth.abs(Mth.sin((float)(Util.getMillis() % 1000L) / 1000.0F * (float) (Math.PI * 2)) * 0.1F);
+            float scale = phase * 100.0F / (font.width(splash) + 32);
+            guiGraphics.pose().rotate((float) (-Math.PI / 9));
+            guiGraphics.pose().scale(scale, scale);
+            guiGraphics.centeredText(font, splash, 0, -8, (event.getSplashTextColor() & 0xFFFFFF) | Math.round(alpha * 255) << 24);
+            citadel_postRenderSplashText(guiGraphics, width, font, alpha, ci);
+            ci.cancel();
         }
+        guiGraphics.pose().popMatrix();
     }
 
-    @Inject(
-            method = "render(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/client/gui/Font;I)V",
-            remap = CitadelConstants.REMAPREFS,
-            at = @At(
-                    value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/GuiGraphics;drawCenteredString(Lnet/minecraft/client/gui/Font;Ljava/lang/String;III)V",
-                    shift = At.Shift.AFTER
-            )
-    )
-    protected void citadel_postRenderSplashText(GuiGraphics guiGraphics, int width, Font font, int loadProgress, CallbackInfo ci) {
-        EventRenderSplashText.Post event = new EventRenderSplashText.Post(splash, guiGraphics, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
+    @Inject(method = "extractRenderState", remap = CitadelConstants.REMAPREFS, at = @At("TAIL"))
+    protected void citadel_postRenderSplashText(GuiGraphicsExtractor guiGraphics, int width, Font font, float alpha, CallbackInfo ci) {
+        EventRenderSplashText.Post event = new EventRenderSplashText.Post(splash.getString(), guiGraphics, Minecraft.getInstance().getDeltaTracker().getRealtimeDeltaTicks());
         NeoForge.EVENT_BUS.post(event);
-        guiGraphics.pose().popPose();
-    }
-
-    @ModifyExpressionValue(
-            method = "render(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/client/gui/Font;I)V",
-            at = @At(value = "CONSTANT", args = "intValue=16776960"))
-    private int citadel_splashTextColor(int value) {
-        return citadel$splashTextColor == -1 ? value : citadel$splashTextColor;
     }
 }

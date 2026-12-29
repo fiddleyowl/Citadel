@@ -1,30 +1,33 @@
 package com.github.alexthe666.citadel.client.gui;
 
 import com.github.alexthe666.citadel.Citadel;
+import com.github.alexthe666.citadel.ClientProxy;
 import com.github.alexthe666.citadel.client.gui.data.*;
 import com.github.alexthe666.citadel.client.model.TabulaModel;
 import com.github.alexthe666.citadel.client.model.TabulaModelHandler;
 import com.github.alexthe666.citadel.recipe.SpecialRecipeInGuideBook;
 import com.google.gson.JsonParser;
-import com.mojang.blaze3d.platform.Lighting;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.math.Axis;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.Holder;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.structures.SnbtToNbt;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
@@ -34,17 +37,21 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
-import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.display.SlotDisplayContext;
+import net.minecraft.world.level.storage.TagValueInput;
+import org.joml.Vector3f;
 import org.apache.commons.io.IOUtils;
-import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
 import javax.annotation.Nullable;
@@ -95,40 +102,49 @@ public abstract class GuiBasicBook extends Screen {
         this.currentPageJSON = getRootPage();
     }
 
-    public static void drawTabulaModelOnScreen(GuiGraphics guiGraphics, TabulaModel model, Identifier tex, int posX, int posY, float scale, boolean follow, double xRot, double yRot, double zRot, float mouseX, float mouseY) {
+    public static void drawTabulaModelOnScreen(GuiGraphicsExtractor guiGraphics, TabulaModel model, Identifier tex, int posX, int posY, float scale, boolean follow, double xRot, double yRot, double zRot, float mouseX, float mouseY) {
         float f = (float) Math.atan(mouseX / 40.0F);
         float f1 = (float) Math.atan(mouseY / 40.0F);
-        PoseStack matrixstack = new PoseStack();
-        matrixstack.translate((float) posX, (float) posY, 120.0D);
-        matrixstack.scale(scale, scale, scale);
-        Quaternionf quaternion = Axis.ZP.rotationDegrees(0.0F);
-        Quaternionf quaternion1 = Axis.XP.rotationDegrees(f1 * 20.0F);
+        Quaternionf rotation = new Quaternionf();
         if (follow) {
-            quaternion.mul(quaternion1);
+            rotation.mul(Axis.XP.rotationDegrees(f1 * 20.0F));
+            rotation.mul(Axis.YP.rotationDegrees(180.0F + f * 40.0F));
         }
-        matrixstack.mulPose(quaternion);
-        if (follow) {
-            matrixstack.mulPose(Axis.YP.rotationDegrees(180.0F + f * 40.0F));
-        }
-        matrixstack.mulPose(Axis.XP.rotationDegrees((float) -xRot));
-        matrixstack.mulPose(Axis.YP.rotationDegrees((float) yRot));
-        matrixstack.mulPose(Axis.ZP.rotationDegrees((float) zRot));
-        EntityRenderDispatcher entityrenderermanager = Minecraft.getInstance().getEntityRenderDispatcher();
-        quaternion1.conjugate();
-        entityrenderermanager.overrideCameraOrientation(quaternion1);
-        entityrenderermanager.setRenderShadow(false);
-        MultiBufferSource.BufferSource irendertypebuffer$impl = Minecraft.getInstance().renderBuffers().bufferSource();
-        Lighting.setupForEntityInInventory();
-        RenderSystem.runAsFancy(() -> {
-            VertexConsumer ivertexbuilder = irendertypebuffer$impl.getBuffer(RenderType.entityCutoutNoCull(tex));
-            model.resetToDefaultPose();
-            model.renderToBuffer(matrixstack, ivertexbuilder, 15728880, OverlayTexture.NO_OVERLAY, -1);
-            irendertypebuffer$impl.endBatch();
-        });
-        Lighting.setupFor3DItems();
+        rotation.mul(Axis.XP.rotationDegrees((float) -xRot));
+        rotation.mul(Axis.YP.rotationDegrees((float) yRot));
+        rotation.mul(Axis.ZP.rotationDegrees((float) zRot));
+        int radius = Math.max(1, Math.round(3 * scale));
+        guiGraphics.submitPictureInPictureRenderState(new TabulaState(model, tex, rotation, posX - radius, posY - radius, posX + radius, posY + radius, scale, guiGraphics.peekScissorStack()));
     }
 
-    public void drawEntityOnScreen(GuiGraphics guiGraphics, MultiBufferSource bufferSource, int posX, int posY, float zOff, float scale, boolean follow, double xRot, double yRot, double zRot, float mouseX, float mouseY, Entity entity) {
+    public record TabulaState(TabulaModel model, Identifier texture, Quaternionf rotation, int x0, int y0, int x1, int y1, float scale, ScreenRectangle scissorArea) implements PictureInPictureRenderState {
+        public ScreenRectangle bounds() {
+            return PictureInPictureRenderState.getBounds(x0, y0, x1, y1, scissorArea);
+        }
+    }
+
+    public static class TabulaRenderer extends PictureInPictureRenderer<TabulaState> {
+        public Class<TabulaState> getRenderStateClass() {
+            return TabulaState.class;
+        }
+
+        protected void renderToTexture(TabulaState state, PoseStack poseStack, SubmitNodeCollector collector) {
+            poseStack.scale(1.0F, 1.0F, -1.0F);
+            poseStack.rotate(state.rotation());
+            state.model().resetToDefaultPose();
+            collector.submitModel(state.model(), new EntityRenderState(), poseStack, RenderTypes.entityCutout(state.texture()), 15728880, OverlayTexture.NO_OVERLAY, 0);
+        }
+
+        protected float getTranslateY(int height, int guiScale) {
+            return height / 2.0F;
+        }
+
+        protected String getTextureLabel() {
+            return "citadel_tabula";
+        }
+    }
+
+    public void drawEntityOnScreen(GuiGraphicsExtractor guiGraphics, int posX, int posY, float zOff, float scale, boolean follow, double xRot, double yRot, double zRot, float mouseX, float mouseY, Entity entity) {
         float customYaw = posX - mouseX;
         float customPitch = posY - mouseY;
         float f = (float) Math.atan(customYaw / 40.0F);
@@ -150,29 +166,15 @@ public abstract class GuiBasicBook extends Screen {
             f1 = 0;
         }
 
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(posX, posY, zOff);
-        guiGraphics.pose().mulPose((new Matrix4f()).scaling(scale, scale, -scale));
         Quaternionf quaternion = Axis.ZP.rotationDegrees(180F);
         Quaternionf quaternion1 = Axis.XP.rotationDegrees(f1 * 20.0F);
         quaternion.mul(quaternion1);
         quaternion.mul(Axis.XN.rotationDegrees((float) xRot));
         quaternion.mul(Axis.YP.rotationDegrees((float) yRot));
         quaternion.mul(Axis.ZP.rotationDegrees((float) zRot));
-        guiGraphics.pose().mulPose(quaternion);
-
-        Lighting.setupForEntityInInventory(quaternion);
-        EntityRenderDispatcher entityrenderdispatcher = Minecraft.getInstance().getEntityRenderDispatcher();
-        quaternion1.conjugate();
-        entityrenderdispatcher.overrideCameraOrientation(quaternion1);
-        entityrenderdispatcher.setRenderShadow(false);
-        RenderSystem.runAsFancy(() -> {
-            entityrenderdispatcher.render(entity, 0.0D, 0.0D, 0.0D, 0.0F, 1.0F, guiGraphics.pose(), bufferSource, 15728880);
-            if (bufferSource instanceof MultiBufferSource.BufferSource batched) {
-                batched.endBatch();
-            }
-        });
-        entityrenderdispatcher.setRenderShadow(true);
+        int radius = Math.max(1, Math.round(2 * scale * Math.max(entity.getBbWidth(), entity.getBbHeight())));
+        EntityRenderState state = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(entity, 1.0F);
+        guiGraphics.entity(state, scale, new Vector3f(), quaternion, quaternion1.conjugate(), posX - radius, posY - radius, posX + radius, posY + radius);
         entity.setYRot(0);
         entity.setXRot(0);
         if (entity instanceof LivingEntity) {
@@ -182,10 +184,6 @@ public abstract class GuiBasicBook extends Screen {
             ((LivingEntity) entity).yHeadRot = 0;
         }
 
-        guiGraphics.flush();
-        entityrenderdispatcher.setRenderShadow(true);
-        guiGraphics.pose().popPose();
-        Lighting.setupFor3DItems();
     }
 
     protected void init() {
@@ -268,7 +266,7 @@ public abstract class GuiBasicBook extends Screen {
      * Without this override, the screen content appears blurry
      */
     @Override
-    protected void renderBlurredBackground(float partialTick) {
+    protected void extractBlurredBackground(GuiGraphicsExtractor guiGraphics) {
         // Do nothing - this prevents the blur effect from being applied
     }
 
@@ -277,19 +275,20 @@ public abstract class GuiBasicBook extends Screen {
      * Without this override, the book appears darker due to the overlay
      */
     @Override
-    protected void renderMenuBackground(GuiGraphics guiGraphics) {
+    protected void extractMenuBackground(GuiGraphicsExtractor guiGraphics) {
         // Do nothing - this prevents the dark menu background from being rendered
     }
 
     @Override
-    public void render(GuiGraphics guiGraphics, int x, int y, float partialTicks) {
+    public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
+        int x = guiGraphics.mouseX();
+        int y = guiGraphics.mouseY();
         this.mouseX = x;
         this.mouseY = y;
         int bindingColor = getBindingColor();
         int bindingR = bindingColor >> 16 & 255;
         int bindingG = bindingColor >> 8 & 255;
         int bindingB = bindingColor & 255;
-        this.renderBackground(guiGraphics, x, y, partialTicks);
         int k = (this.width - this.xSize) / 2;
         int l = (this.height - this.ySize + 128) / 2;
         BookBlit.blitWithColor(guiGraphics, getBookBindingTexture(), k, l, 0, 0, xSize, ySize, xSize, ySize, bindingR, bindingG, bindingB, 255);
@@ -303,19 +302,19 @@ public abstract class GuiBasicBook extends Screen {
         if (internalPage != null) {
             writePageText(guiGraphics, x, y);
         }
-        super.render(guiGraphics, x, y, partialTicks);
+        super.extractRenderState(guiGraphics);
         prevPageJSON = currentPageJSON;
         if (internalPage != null) {
-            guiGraphics.pose().pushPose();
+            guiGraphics.pose().pushMatrix();
             renderOtherWidgets(guiGraphics, x, y, internalPage);
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
         if (this.entityTooltip != null) {
-            guiGraphics.pose().pushPose();
-            guiGraphics.pose().translate(0, 0, 550);
-            guiGraphics.renderTooltip(font, Minecraft.getInstance().font.split(entityTooltip, Math.max(this.width / 2 - 43, 170)), x, y);
+            guiGraphics.pose().pushMatrix();
+            guiGraphics.nextStratum();
+            guiGraphics.setTooltipForNextFrame(Minecraft.getInstance().font.split(entityTooltip, Math.max(this.width / 2 - 43, 170)), x, y);
             entityTooltip = null;
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().popMatrix();
         }
     }
 
@@ -343,10 +342,8 @@ public abstract class GuiBasicBook extends Screen {
 
     private Recipe getRecipeByName(Identifier registryName) {
         try {
-            RecipeManager manager = Minecraft.getInstance().level.getRecipeManager();
-            if (manager.byKey(registryName).isPresent()) {
-                return manager.byKey(registryName).get().value();
-            }
+            RecipeHolder<?> holder = ClientProxy.bookRecipes.byKey(ResourceKey.create(Registries.RECIPE, registryName));
+            return holder == null ? null : holder.value();
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -375,7 +372,7 @@ public abstract class GuiBasicBook extends Screen {
         }
     }
 
-    private void renderOtherWidgets(GuiGraphics guiGraphics, int x, int y, BookPage page) {
+    private void renderOtherWidgets(GuiGraphicsExtractor guiGraphics, int x, int y, BookPage page) {
         int color = getBindingColor();
         int r = (color & 0xFF0000) >> 16;
         int g = (color & 0xFF00) >> 8;
@@ -389,21 +386,21 @@ public abstract class GuiBasicBook extends Screen {
                 Identifier tex = imageData.texture();
                 // yIndexesToSkip.put(imageData.getPage(), new Whitespace(imageData.getX(), imageData.getY(),(int) (imageData.getScale() * imageData.getWidth()), (int) (imageData.getScale() * imageData.getHeight() * 0.8F)));
                 float scale = (float) imageData.scale();
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(k + imageData.x(), l + imageData.y(), 0);
-                guiGraphics.pose().scale(scale, scale, scale);
-                guiGraphics.blit(tex, 0, 0, imageData.u(), imageData.v(), imageData.width(), imageData.height());
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate(k + imageData.x(), l + imageData.y());
+                guiGraphics.pose().scale(scale, scale);
+                guiGraphics.blit(GuiPipeline.TEXTURED, tex, 0, 0, imageData.u(), imageData.v(), imageData.width(), imageData.height(), 256, 256);
+                guiGraphics.pose().popMatrix();
             }
         }
         for (RecipeData recipeData : recipes) {
             if (recipeData.page() == this.currentPageCounter) {
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(k + recipeData.x(), l + recipeData.y(), 0);
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate(k + recipeData.x(), l + recipeData.y());
                 float scale = (float) recipeData.scale();
-                guiGraphics.pose().scale(scale, scale, scale);
-                guiGraphics.blit(getBookWidgetTexture(), 0, 0, 0, 88, 116, 53);
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().scale(scale, scale);
+                guiGraphics.blit(GuiPipeline.TEXTURED, getBookWidgetTexture(), 0, 0, 0, 88, 116, 53, 256, 256);
+                guiGraphics.pose().popMatrix();
             }
         }
 
@@ -433,11 +430,11 @@ public abstract class GuiBasicBook extends Screen {
                 Entity model;
                 try {
                     model = renderedEntities.computeIfAbsent(data.entity(), entityType -> {
-                        Entity entity = entityType.create(Minecraft.getInstance().level);
+                        Entity entity = entityType.create(Minecraft.getInstance().level, EntitySpawnReason.LOAD);
                         if (data.entityData().isPresent()) {
                             try {
                                 CompoundTag tag = NbtUtils.snbtToStructure(data.entityData().orElseThrow());
-                                entity.load(tag);
+                                entity.load(TagValueInput.create(ProblemReporter.DISCARDING, entity.registryAccess(), tag));
                             } catch (CommandSyntaxException e) {
                                 e.printStackTrace();
                             }
@@ -452,7 +449,7 @@ public abstract class GuiBasicBook extends Screen {
                 if (model != null) {
                     float scale = (float) data.scale();
                     model.tickCount = Minecraft.getInstance().player.tickCount;
-                    drawEntityOnScreen(guiGraphics, guiGraphics.bufferSource(), k + data.x(), l + data.y(), 1050F, 30 * scale, data.followCursor(), data.rotX(), data.rotY(), data.rotZ(), mouseX, mouseY, model);
+                    drawEntityOnScreen(guiGraphics, k + data.x(), l + data.y(), 1050F, 30 * scale, data.followCursor(), data.rotX(), data.rotY(), data.rotZ(), mouseX, mouseY, model);
                 }
             }
         }
@@ -470,78 +467,85 @@ public abstract class GuiBasicBook extends Screen {
                 float scale = (float) itemRenderData.scale();
                 ItemStack stack = new ItemStack(item, 1, itemRenderData.components());
 
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(k, l, 0);
-                guiGraphics.pose().scale(scale, scale, scale);
-                guiGraphics.renderItem(stack, itemRenderData.x(), itemRenderData.y());
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate(k, l);
+                guiGraphics.pose().scale(scale, scale);
+                guiGraphics.item(stack, itemRenderData.x(), itemRenderData.y());
+                guiGraphics.pose().popMatrix();
             }
         }
     }
 
-    protected void renderRecipe(GuiGraphics guiGraphics, Recipe recipe, RecipeData recipeData, int k, int l) {
+    protected void renderRecipe(GuiGraphicsExtractor guiGraphics, Recipe<?> recipe, RecipeData recipeData, int k, int l) {
         int playerTicks = Minecraft.getInstance().player.tickCount;
         float scale = (float) recipeData.scale();
-        NonNullList<Ingredient> ingredients = recipe instanceof SpecialRecipeInGuideBook ? ((SpecialRecipeInGuideBook) recipe).getDisplayIngredients() : recipe.getIngredients();
+        List<Optional<Ingredient>> ingredients;
+        if (recipe instanceof SpecialRecipeInGuideBook special) {
+            ingredients = special.getDisplayIngredients().stream().map(Optional::ofNullable).toList();
+        } else if (recipe instanceof ShapedRecipe shaped) {
+            ingredients = shaped.getIngredients();
+        } else {
+            ingredients = recipe.placementInfo().ingredients().stream().map(Optional::of).toList();
+        }
         NonNullList<ItemStack> displayedStacks = NonNullList.create();
 
         for (int i = 0; i < ingredients.size(); i++) {
-            Ingredient ing = ingredients.get(i);
             ItemStack stack = ItemStack.EMPTY;
-            if (!ing.isEmpty()) {
-                if (ing.getItems().length > 1) {
-                    int currentIndex = (int) ((playerTicks / 20F) % ing.getItems().length);
-                    stack = ing.getItems()[currentIndex];
-                } else {
-                    stack = ing.getItems()[0];
+            if (ingredients.get(i).isPresent()) {
+                List<Holder<Item>> choices = ingredients.get(i).get().items().toList();
+                if (!choices.isEmpty()) {
+                    int currentIndex = (int) ((playerTicks / 20F) % choices.size());
+                    stack = new ItemStack(choices.get(currentIndex));
                 }
             }
             if (!stack.isEmpty()) {
-                guiGraphics.pose().pushPose();
-                guiGraphics.pose().translate(k, l, 32.0F);
-                guiGraphics.pose().translate((int) (recipeData.x() + (i % 3) * 20 * scale), (int) (recipeData.y() + (i / 3) * 20 * scale), 0);
-                guiGraphics.pose().scale(scale, scale, scale);
-                guiGraphics.renderItem(stack, 0, 0);
-                guiGraphics.pose().popPose();
+                guiGraphics.pose().pushMatrix();
+                guiGraphics.pose().translate(k, l);
+                guiGraphics.pose().translate((int) (recipeData.x() + (i % 3) * 20 * scale), (int) (recipeData.y() + (i / 3) * 20 * scale));
+                guiGraphics.pose().scale(scale, scale);
+                guiGraphics.item(stack, 0, 0);
+                guiGraphics.pose().popMatrix();
             }
             displayedStacks.add(i, stack);
         }
-        guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(k, l, 32.0F);
+        guiGraphics.pose().pushMatrix();
+        guiGraphics.pose().translate(k, l);
         float finScale = scale * 1.5F;
-        guiGraphics.pose().translate(recipeData.x() + 70 * finScale, recipeData.y() + 10 * finScale, 0);
-        guiGraphics.pose().scale(finScale, finScale, finScale);
-        ItemStack result = recipe.getResultItem(Minecraft.getInstance().level.registryAccess());
+        guiGraphics.pose().translate(recipeData.x() + 70 * finScale, recipeData.y() + 10 * finScale);
+        guiGraphics.pose().scale(finScale, finScale);
+        ItemStack result = recipe.display().stream().findFirst()
+                .map(display -> display.result().resolveForFirstStack(SlotDisplayContext.fromLevel(Minecraft.getInstance().level)))
+                .orElse(ItemStack.EMPTY);
         if (recipe instanceof SpecialRecipeInGuideBook) {
             result = ((SpecialRecipeInGuideBook) recipe).getDisplayResultFor(displayedStacks);
         }
-        guiGraphics.pose().translate(0.0F, 0.0F, 100.0F);
-        guiGraphics.renderItem(result, 0, 0);
-        guiGraphics.pose().popPose();
+        guiGraphics.nextStratum();
+        guiGraphics.item(result, 0, 0);
+        guiGraphics.pose().popMatrix();
     }
 
-    protected void writePageText(GuiGraphics guiGraphics, int x, int y) {
+    protected void writePageText(GuiGraphicsExtractor guiGraphics, int x, int y) {
         Font font = this.font;
         int k = (this.width - this.xSize) / 2;
         int l = (this.height - this.ySize + 128) / 2;
         for (LineData line : this.lines) {
             if (line.page() == this.currentPageCounter) {
-                guiGraphics.drawString(font, line.text(), k + 10 + line.xIndex(), l + 10 + line.yIndex() * 12, getTextColor(), false);
+                guiGraphics.text(font, line.text(), k + 10 + line.xIndex(), l + 10 + line.yIndex() * 12, getTextColor() | 0xFF000000, false);
             }
         }
         if (this.currentPageCounter == 0 && !writtenTitle.getString().isEmpty()) {
-            guiGraphics.pose().pushPose();
+            guiGraphics.pose().pushMatrix();
             float scale = 2F;
             if (font.width(writtenTitle) > 80) {
-                scale = 2.0F - Mth.clamp((font.width(writtenTitle) - 80) * 0.011F, 0, 1.95F);
+                scale = 2.0F - Math.clamp((font.width(writtenTitle) - 80) * 0.011F, 0, 1.95F);
             }
-            guiGraphics.pose().translate(k + 10, l + 10, 0);
-            guiGraphics.pose().scale(scale, scale, scale);
-            guiGraphics.drawString(font, writtenTitle, 0, 0, getTitleColor(), false);
-            guiGraphics.pose().popPose();
+            guiGraphics.pose().translate(k + 10, l + 10);
+            guiGraphics.pose().scale(scale, scale);
+            guiGraphics.text(font, writtenTitle, 0, 0, getTitleColor() | 0xFF000000, false);
+            guiGraphics.pose().popMatrix();
         }
-        this.buttonNextPage.visible = currentPageCounter < maxPagesFromPrinting;
-        this.buttonPreviousPage.visible = currentPageCounter > 0 || !currentPageJSON.equals(this.getRootPage());
+        this.buttonNextPage.setVisible(currentPageCounter < maxPagesFromPrinting);
+        this.buttonPreviousPage.setVisible(currentPageCounter > 0 || !currentPageJSON.equals(this.getRootPage()));
     }
 
     public boolean isPauseScreen() {
@@ -549,7 +553,7 @@ public abstract class GuiBasicBook extends Screen {
     }
 
     protected void playBookOpeningSound() {
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN, 1.0F));
+        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BOOK_PAGE_TURN));
     }
 
     protected void playBookClosingSound() {

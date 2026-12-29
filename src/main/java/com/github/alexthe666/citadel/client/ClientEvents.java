@@ -2,6 +2,8 @@ package com.github.alexthe666.citadel.client;
 
 import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.client.render.CitadelLecternRenderer;
+import com.github.alexthe666.citadel.client.gui.GuiBasicBook;
+import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import com.github.alexthe666.citadel.server.block.CitadelLecternBlockEntity;
 import net.minecraft.client.core.registries.ClientRegistries;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -18,6 +20,11 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class ClientEvents {
+    @SubscribeEvent
+    public static void registerBookModels(RegisterPictureInPictureRenderersEvent event) {
+        event.register(GuiBasicBook.TabulaState.class, GuiBasicBook.TabulaRenderer::new);
+    }
+
     @SubscribeEvent
     public static void registerRenderers(RegisterEvent event) {
         if (event.getRegistryKey().equals(ClientRegistries.BLOCK_ENTITY_RENDERER)) {

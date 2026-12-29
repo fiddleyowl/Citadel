@@ -23,7 +23,6 @@ import com.github.alexthe666.citadel.server.entity.pathfinding.raycoms.Pathfindi
 import com.github.alexthe666.citadel.server.event.EventChangeEntityTickRate;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -35,10 +34,12 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.context.ContextKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeMap;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -54,7 +55,18 @@ import java.util.Map;
 
 public class ClientProxy extends ServerProxy {
     public static TabulaModel CITADEL_MODEL;
-    public static boolean hideFollower = false;
+    public static RecipeMap bookRecipes = RecipeMap.EMPTY;
+
+    @SubscribeEvent
+    public void receiveBookRecipes(RecipesReceivedEvent event) {
+        bookRecipes = event.getRecipeMap();
+    }
+
+    @SubscribeEvent
+    public void clearBookRecipes(ClientPlayerNetworkEvent.LoggingOut event) {
+        bookRecipes = RecipeMap.EMPTY;
+    }
+    public static final ContextKey<Boolean> HIDE_FOLLOWER = new ContextKey<>(Identifier.fromNamespaceAndPath("citadel", "hide_follower"));
     private Map<ItemStack, Float> prevMouseOverProgresses = new HashMap<>();
 
     private Map<ItemStack, Float> mouseOverProgresses = new HashMap<>();
@@ -88,12 +100,12 @@ public class ClientProxy extends ServerProxy {
                 String username = Minecraft.getInstance().player.getName().getString();
                 int height = -20;
                 if (Citadel.PATREONS.contains(username)) {
-                    Button button1 = Button.builder(Component.translatable("citadel.gui.patreon_rewards_option").withStyle(ChatFormatting.GREEN), (p_213080_2_) -> Minecraft.getInstance().setScreen(new GuiCitadelPatreonConfig(event.getScreen(), Minecraft.getInstance().options))).size(200, 20).pos(event.getScreen().width / 2 - 100, event.getScreen().height / 6 + 150 + height).build();
+                    Button button1 = Button.builder(Component.translatable("citadel.gui.patreon_rewards_option").withStyle(ChatFormatting.GREEN), (p_213080_2_) -> Minecraft.getInstance().gui.setScreen(new GuiCitadelPatreonConfig(event.getScreen(), Minecraft.getInstance().options))).size(200, 20).pos(event.getScreen().width / 2 - 100, event.getScreen().height / 6 + 150 + height).build();
                     event.addListener(button1);
                     height += 25;
                 }
                 if (!CitadelCapes.getCapesFor(Minecraft.getInstance().player.getUUID()).isEmpty()) {
-                    Button button2 = Button.builder(Component.translatable("citadel.gui.capes_option").withStyle(ChatFormatting.GREEN), (p_213080_2_) -> Minecraft.getInstance().setScreen(new GuiCitadelCapesConfig(event.getScreen(), Minecraft.getInstance().options))).size(200, 20).pos(event.getScreen().width / 2 - 100, event.getScreen().height / 6 + 150 + height).build();
+                    Button button2 = Button.builder(Component.translatable("citadel.gui.capes_option").withStyle(ChatFormatting.GREEN), (p_213080_2_) -> Minecraft.getInstance().gui.setScreen(new GuiCitadelCapesConfig(event.getScreen(), Minecraft.getInstance().options))).size(200, 20).pos(event.getScreen().width / 2 - 100, event.getScreen().height / 6 + 150 + height).build();
                     event.addListener(button2);
                     height += 25;
                 }
@@ -109,7 +121,7 @@ public class ClientProxy extends ServerProxy {
             if (aprilFoolsTetrisGame == null) {
                 aprilFoolsTetrisGame = new Tetris();
             } else {
-                aprilFoolsTetrisGame.render((TitleScreen) event.getScreen(), event.getGuiGraphics(), event.getPartialTick());
+                aprilFoolsTetrisGame.render((TitleScreen) event.getScreen(), event.getGuiGraphics(), event.getGuiGraphics().partialTicks());
             }
         }
     }
@@ -126,7 +138,7 @@ public class ClientProxy extends ServerProxy {
         if (Citadel.PATREONS.contains(username)) {
             CompoundTag tag = CitadelEntityData.getOrCreateCitadelTag(Minecraft.getInstance().player);
             String rendererName = tag.getStringOr("CitadelFollowerType", "citadel");
-            if (!rendererName.equals("none") && !hideFollower) {
+            if (!rendererName.equals("none") && !Boolean.TRUE.equals(event.getRenderState().getRenderData(HIDE_FOLLOWER))) {
                 CitadelPatreonRenderer renderer = CitadelPatreonRenderer.get(rendererName);
                 if (renderer != null) {
                     float distance = tag.getFloatOr("CitadelRotateDistance", 2F);
@@ -174,7 +186,7 @@ public class ClientProxy extends ServerProxy {
         if (CitadelConstants.isAprilFools() && aprilFoolsTetrisGame != null) {
             event.setResult(TriState.TRUE);
             float hue = (System.currentTimeMillis() % 6000) / 6000f;
-            event.getGuiGraphics().pose().mulPose(Axis.ZP.rotationDegrees((float) Math.sin(hue * Math.PI) * 360));
+            event.getGuiGraphics().pose().rotate((float) Math.toRadians(Math.sin(hue * Math.PI) * 360));
             if (!aprilFoolsTetrisGame.isStarted()) {
                 event.setSplashText("Psst... press 'T' ;)");
             } else {
@@ -187,8 +199,8 @@ public class ClientProxy extends ServerProxy {
 
     @SubscribeEvent
     public void onKeyPressed(ScreenEvent.KeyPressed.Pre event) {
-        if (Minecraft.getInstance().screen instanceof TitleScreen && aprilFoolsTetrisGame != null && aprilFoolsTetrisGame.isStarted()) {
-            if (event.getKeyCode() == InputConstants.KEY_LEFT || event.getKeyCode() == InputConstants.KEY_RIGHT || event.getKeyCode() == InputConstants.KEY_DOWN || event.getKeyCode() == InputConstants.KEY_UP) {
+        if (Minecraft.getInstance().gui.screen() instanceof TitleScreen && aprilFoolsTetrisGame != null && aprilFoolsTetrisGame.isStarted()) {
+            if (event.getKey() == InputConstants.KEY_LEFT || event.getKey() == InputConstants.KEY_RIGHT || event.getKey() == InputConstants.KEY_DOWN || event.getKey() == InputConstants.KEY_UP) {
                 event.setCanceled(true);
             }
         }
@@ -202,7 +214,7 @@ public class ClientProxy extends ServerProxy {
         }
         if (!isGamePaused() && CitadelConstants.isAprilFools()) {
             if (aprilFoolsTetrisGame != null) {
-                if (Minecraft.getInstance().screen instanceof TitleScreen) {
+                if (Minecraft.getInstance().gui.screen() instanceof TitleScreen) {
                     aprilFoolsTetrisGame.tick();
                 } else {
                     aprilFoolsTetrisGame.reset();
@@ -242,7 +254,7 @@ public class ClientProxy extends ServerProxy {
     }
 
     @SubscribeEvent
-    public void renderTooltipColor(RenderTooltipEvent.Color event) {
+    public void renderTooltipColor(RenderTooltipEvent.Texture event) {
         if (event.getItemStack().getItem() instanceof ItemWithHoverAnimation hoverOver && hoverOver.canHoverOver(event.getItemStack())) {
             lastHoveredItem = event.getItemStack();
         } else {
@@ -301,7 +313,7 @@ public class ClientProxy extends ServerProxy {
 
     @Override
     public void openBookGUI(ItemStack book) {
-        Minecraft.getInstance().setScreen(new GuiCitadelBook(book));
+        Minecraft.getInstance().gui.setScreen(new GuiCitadelBook(book));
     }
 
     public boolean isGamePaused() {
