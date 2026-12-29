@@ -5,7 +5,7 @@ import com.llamalad7.mixinextras.injector.ModifyReturnValue;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.player.PlayerSkin;
-import net.minecraft.core.BlockPos;
+import net.minecraft.core.ClientAsset;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,15 +15,16 @@ import java.util.Optional;
 
 @Mixin(AbstractClientPlayer.class)
 public abstract class AbstractClientPlayerMixin extends Player {
-    public AbstractClientPlayerMixin(Level p_250508_, BlockPos p_250289_, float p_251702_, GameProfile p_252153_) {
-        super(p_250508_, p_250289_, p_251702_, p_252153_);
+    public AbstractClientPlayerMixin(Level level, GameProfile gameProfile) {
+        super(level, gameProfile);
     }
 
     @ModifyReturnValue(method = "getSkin", at = @At("TAIL"))
     private PlayerSkin citadel_getSkin(PlayerSkin original) {
         return Optional.ofNullable(CitadelCapes.getCurrentCape(this))
                 .map(CitadelCapes.Cape::getTexture)
-                .map(resourceLocation -> new PlayerSkin(original.texture(), original.textureUrl(), resourceLocation, resourceLocation, original.model(), original.secure()))
+                .map(resourceLocation -> new ClientAsset.ResourceTexture(resourceLocation, resourceLocation))
+                .map(texture -> new PlayerSkin(original.body(), texture, texture, original.model(), original.secure()))
                 .orElse(original);
     }
 }

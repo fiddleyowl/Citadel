@@ -1,47 +1,48 @@
 package com.github.alexthe666.citadel.client.texture;
 
-import com.google.gson.JsonObject;
 import com.mojang.blaze3d.platform.NativeImage;
-import com.mojang.blaze3d.platform.TextureUtil;
-import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureContents;
+import net.minecraft.client.renderer.texture.TextureProvider2d;
 import net.minecraft.resources.Identifier;
-import net.minecraft.server.packs.metadata.MetadataSectionSerializer;
+import net.minecraft.server.packs.metadata.MetadataSectionType;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.util.FastColor;
-import net.minecraft.util.GsonHelper;
+import net.minecraft.util.ARGB;
 
 import javax.annotation.Nullable;
 import java.io.InputStream;
 
-public class ColorMappedTexture extends SimpleTexture {
+public class ColorMappedTexture extends TextureProvider2d {
+
+    private final Identifier location;
 
     private int[] colors;
 
     public ColorMappedTexture(Identifier resourceLocation, int[] colors) {
-        super(resourceLocation);
+        this.location = resourceLocation;
         this.colors = colors;
     }
 
-    public void load(ResourceManager resourceManager) {
+    @Override
+    public TextureContents prepareState(ResourceManager resourceManager, Identifier identifier) {
         NativeImage nativeimage = getNativeImage(resourceManager, location);
         if(nativeimage != null){
             if(resourceManager.getResource(location).isPresent()){
                 Resource resource = resourceManager.getResource(location).get();
                 try {
                     ColorsMetadataSection section = resource.metadata().getSection(ColorsMetadataSection.SERIALIZER).orElse(new ColorsMetadataSection(null));
-                    NativeImage nativeimage2 = getNativeImage(resourceManager, section.getColorRamp());
-                    if(nativeimage2 != null){
-                        processColorMap(nativeimage, nativeimage2);
+                    try (NativeImage nativeimage2 = getNativeImage(resourceManager, section.getColorRamp())) {
+                        if(nativeimage2 != null){
+                            processColorMap(nativeimage, nativeimage2);
+                        }
                     }
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
             }
-            TextureUtil.prepareImage(this.getId(), nativeimage.getWidth(), nativeimage.getHeight());
-            this.bind();
-            nativeimage.upload(0, 0, 0, false);
+            return new TextureContents(nativeimage, null);
         }
+        return missingState();
     }
 
     private NativeImage getNativeImage(ResourceManager resourceManager, @Nullable Identifier resourceLocation) {
@@ -63,12 +64,12 @@ public class ColorMappedTexture extends SimpleTexture {
     private void processColorMap(NativeImage nativeImage, NativeImage colorMap) {
         int[] fromColorMap = new int[colorMap.getHeight()];
         for(int i = 0; i < fromColorMap.length; i++){
-            fromColorMap[i] = colorMap.getPixelRGBA(0, i);
+            fromColorMap[i] = colorMap.getPixel(0, i);
         }
         for (int i = 0; i < nativeImage.getWidth(); i++) {
             for (int j = 0; j < nativeImage.getHeight(); j++) {
-                int colorAt = nativeImage.getPixelRGBA(i, j);
-                if(FastColor.ABGR32.alpha(colorAt) == 0){
+                int colorAt = nativeImage.getPixel(i, j);
+                if(ARGB.alpha(colorAt) == 0){
                     continue;
                 }
                 int replaceIndex = -1;
@@ -81,7 +82,7 @@ public class ColorMappedTexture extends SimpleTexture {
                     int r = colors[replaceIndex] >> 16 & 255;
                     int g = colors[replaceIndex] >> 8 & 255;
                     int b = colors[replaceIndex] & 255;
-                    nativeImage.setPixelRGBA(i, j, FastColor.ABGR32.color(FastColor.ABGR32.alpha(colorAt), b, g, r));
+                    nativeImage.setPixel(i, j, ARGB.color(ARGB.alpha(colorAt), r, g, b));
                 }
             }
         }
@@ -89,7 +90,8 @@ public class ColorMappedTexture extends SimpleTexture {
 
     private static class ColorsMetadataSection {
 
-        public static final ColorsMetadataSectionSerializer SERIALIZER = new ColorsMetadataSectionSerializer();
+        public static final MetadataSectionType<ColorsMetadataSection> SERIALIZER = new MetadataSectionType<>("colors",
+                Identifier.CODEC.fieldOf("color_ramp").codec().xmap(ColorsMetadataSection::new, ColorsMetadataSection::getColorRamp));
 
         private Identifier colorRamp;
         public ColorsMetadataSection(Identifier colorRamp) {
@@ -108,20 +110,6 @@ public class ColorMappedTexture extends SimpleTexture {
 
         public Identifier getColorRamp(){
             return colorRamp;
-        }
-    }
-
-    private static class ColorsMetadataSectionSerializer implements MetadataSectionSerializer<ColorsMetadataSection> {
-        private ColorsMetadataSectionSerializer() {
-        }
-
-        public ColorsMetadataSection fromJson(JsonObject json) {
-
-            return new ColorsMetadataSection(Identifier.parse(GsonHelper.getAsString(json, "color_ramp")));
-        }
-
-        public String getMetadataSectionName() {
-            return "colors";
         }
     }
 }
