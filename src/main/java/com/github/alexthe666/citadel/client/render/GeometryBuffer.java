@@ -2,7 +2,9 @@ package com.github.alexthe666.citadel.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.util.ARGB;
 
 import java.util.Arrays;
@@ -15,6 +17,12 @@ public class GeometryBuffer implements VertexConsumer, SubmitNodeCollector.Custo
     private static final int STRIDE = 15;
     private int[] vertices = new int[4 * STRIDE];
     private int offset = -STRIDE;
+
+    public static VertexConsumer submit(OrderedSubmitNodeCollector collector, RenderType type) {
+        GeometryBuffer geometry = new GeometryBuffer();
+        collector.submitCustomGeometry(new PoseStack(), type, geometry);
+        return geometry;
+    }
 
     @Override
     public VertexConsumer addVertex(float x, float y, float z) {

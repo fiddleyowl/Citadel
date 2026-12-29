@@ -44,6 +44,12 @@ public abstract class BasicEntityModel<T extends Entity> extends EntityModel<Ent
 
     public abstract Iterable<BasicModelPart> parts();
 
+    public void copyPropertiesTo(BasicEntityModel<?> otherModel) {
+        otherModel.attackTime = this.attackTime;
+        otherModel.riding = this.riding;
+        otherModel.young = this.young;
+    }
+
     @Override
     @SuppressWarnings("unchecked")
     public void setupAnim(EntityRenderState state) {
