@@ -1,5 +1,6 @@
 package com.github.alexthe666.citadel.server.entity;
 
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -7,6 +8,9 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataSerializer;
 import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.neoforge.attachment.AttachmentType;
+
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * @author Alexthe666
@@ -17,6 +21,7 @@ import net.neoforged.neoforge.attachment.AttachmentType;
 public class CitadelEntityData {
 
     public static final AttachmentType<CompoundTag> CITADEL_DATA = AttachmentType.builder(() -> new CompoundTag()).sync(ByteBufCodecs.TRUSTED_COMPOUND_TAG).build();
+    public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = EntityDataSerializer.forValueType(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs::optional));
     public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG = new EntityDataSerializer<>() {
         @Override
         public StreamCodec<? super RegistryFriendlyByteBuf, CompoundTag> codec() {

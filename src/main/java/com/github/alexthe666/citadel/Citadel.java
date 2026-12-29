@@ -97,6 +97,7 @@ public class Citadel {
         attachments.register(bus);
         final DeferredRegister<EntityDataSerializer<?>> entityDataSerializers = DeferredRegister.create(NeoForgeRegistries.Keys.ENTITY_DATA_SERIALIZERS, "citadel");
         entityDataSerializers.register("compound_tag", () -> CitadelEntityData.COMPOUND_TAG);
+        entityDataSerializers.register("optional_uuid", () -> CitadelEntityData.OPTIONAL_UUID);
         entityDataSerializers.register(bus);
         final DeferredRegister<MapCodec<? extends BiomeModifier>> serializers = DeferredRegister.create(NeoForgeRegistries.BIOME_MODIFIER_SERIALIZERS, "citadel");
         serializers.register(bus);
