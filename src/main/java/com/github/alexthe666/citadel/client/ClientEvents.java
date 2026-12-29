@@ -27,6 +27,7 @@ public class ClientEvents {
 
     @SubscribeEvent
     public static void registerRenderers(RegisterEvent event) {
+        event.register(ClientRegistries.ITEM_MODEL_TYPE, Identifier.parse("citadel:custom_render"), () -> CitadelItemRenderProperties.CODEC);
         if (event.getRegistryKey().equals(ClientRegistries.BLOCK_ENTITY_RENDERER)) {
             event.register(ClientRegistries.BLOCK_ENTITY_RENDERER, BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(Citadel.LECTERN_BE.get()),
                     () -> (BlockEntityRendererProvider<CitadelLecternBlockEntity, CitadelLecternRenderer.State>) CitadelLecternRenderer::new);

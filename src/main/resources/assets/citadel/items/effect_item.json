@@ -1,0 +1,6 @@
+{
+  "model": {
+    "type": "citadel:custom_render",
+    "base": "citadel:item/effect_item"
+  }
+}

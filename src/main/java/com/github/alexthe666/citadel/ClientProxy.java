@@ -1,7 +1,6 @@
 package com.github.alexthe666.citadel;
 
 import com.github.alexthe666.citadel.animation.IAnimatedEntity;
-import com.github.alexthe666.citadel.client.CitadelItemRenderProperties;
 import com.github.alexthe666.citadel.client.event.EventLivingRenderer;
 import com.github.alexthe666.citadel.client.event.EventRenderSplashText;
 import com.github.alexthe666.citadel.client.game.Tetris;
@@ -304,11 +303,6 @@ public class ClientProxy extends ServerProxy {
     @Override
     public void handleClientTickRatePacket(CompoundTag compound) {
         ClientTickRateTracker.getForClient(Minecraft.getInstance()).syncFromServer(compound);
-    }
-
-    @Override
-    public Object getISTERProperties() {
-        return new CitadelItemRenderProperties();
     }
 
     @Override

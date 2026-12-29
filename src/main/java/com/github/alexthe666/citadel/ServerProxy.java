@@ -41,10 +41,6 @@ public class ServerProxy {
     public void openBookGUI(ItemStack book) {
     }
 
-    public Object getISTERProperties() {
-        return null;
-    }
-
     public void onClientInit() {
     }
 
