@@ -2,7 +2,9 @@ package com.github.alexthe666.citadel.client;
 
 import com.github.alexthe666.citadel.Citadel;
 import com.github.alexthe666.citadel.client.render.CitadelLecternRenderer;
+import com.github.alexthe666.citadel.client.render.CitadelParticle;
 import com.github.alexthe666.citadel.client.gui.GuiBasicBook;
+import net.neoforged.neoforge.client.event.RegisterParticleGroupsEvent;
 import net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent;
 import com.github.alexthe666.citadel.server.block.CitadelLecternBlockEntity;
 import net.minecraft.client.core.registries.ClientRegistries;
@@ -19,6 +21,11 @@ import net.neoforged.neoforge.client.event.RegisterRenderPipelinesEvent;
 
 @EventBusSubscriber(value = Dist.CLIENT)
 public class ClientEvents {
+    @SubscribeEvent
+    public static void registerParticleGroups(RegisterParticleGroupsEvent event) {
+        event.register(CitadelParticle.GROUP, CitadelParticle.Group::new);
+    }
+
     @SubscribeEvent
     public static void registerBookModels(RegisterPictureInPictureRenderersEvent event) {
         event.register(GuiBasicBook.TabulaState.class, GuiBasicBook.TabulaRenderer::new);
