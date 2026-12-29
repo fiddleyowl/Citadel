@@ -1,101 +1,21 @@
 package com.github.alexthe666.citadel.client.render.pathfinding;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
-import net.minecraft.client.renderer.RenderStateShard.DepthTestStateShard;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.gizmos.Gizmos;
+import net.minecraft.gizmos.GizmoStyle;
+import net.minecraft.gizmos.TextGizmo;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.lwjgl.opengl.GL11;
 
-import java.util.LinkedList;
 import java.util.List;
 
 public class WorldRenderMacros extends UiRenderMacros {
     private static final int MAX_DEBUG_TEXT_RENDER_DIST_SQUARED = 8 * 8 * 16;
-    public static final RenderType LINES = RenderTypes.LINES;
-    public static final RenderType LINES_WITH_WIDTH = RenderTypes.LINES_WITH_WIDTH;
-    public static final RenderType GLINT_LINES = RenderTypes.GLINT_LINES;
-    public static final RenderType GLINT_LINES_WITH_WIDTH = RenderTypes.GLINT_LINES_WITH_WIDTH;
-    public static final RenderType COLORED_TRIANGLES = RenderTypes.COLORED_TRIANGLES;
-    public static final RenderType COLORED_TRIANGLES_NC_ND = RenderTypes.COLORED_TRIANGLES_NC_ND;
-
-    private static final LinkedList<RenderType> buffers = new LinkedList<>();
-    /**
-     * Always use {@link #getBufferSource} when actually using the buffer source
-     */
-    private static MultiBufferSource.BufferSource bufferSource;
-
-    /**
-     * Put type at the first position.
-     *
-     * @param bufferType type to put in
-     */
-    public static void putBufferHead(final RenderType bufferType) {
-        buffers.addFirst(bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type at the last position.
-     *
-     * @param bufferType type to put in
-     */
-    public static void putBufferTail(final RenderType bufferType) {
-        buffers.addLast(bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type before the given buffer or if not found then at first position.
-     *
-     * @param bufferType type to put in
-     * @param putBefore  search for type to put before
-     */
-    public static void putBufferBefore(final RenderType bufferType, final RenderType putBefore) {
-        buffers.add(Math.max(0, buffers.indexOf(putBefore)), bufferType);
-        bufferSource = null;
-    }
-
-    /**
-     * Put type after the given buffer or if not found then at last position.
-     *
-     * @param bufferType type to put in
-     * @param putAfter   search for type to put after
-     */
-    public static void putBufferAfter(final RenderType bufferType, final RenderType putAfter) {
-        final int index = buffers.indexOf(putAfter);
-        if (index == -1) {
-            buffers.add(bufferType);
-        } else {
-            buffers.add(index + 1, bufferType);
-        }
-        bufferSource = null;
-    }
-
-    static {
-        putBufferTail(WorldRenderMacros.COLORED_TRIANGLES);
-        putBufferTail(WorldRenderMacros.LINES);
-        putBufferTail(WorldRenderMacros.LINES_WITH_WIDTH);
-        putBufferTail(WorldRenderMacros.GLINT_LINES);
-        putBufferTail(WorldRenderMacros.GLINT_LINES_WITH_WIDTH);
-        putBufferTail(WorldRenderMacros.COLORED_TRIANGLES_NC_ND);
-    }
-
-    public static MultiBufferSource.BufferSource getBufferSource() {
-        if (bufferSource == null) {
-            bufferSource = Minecraft.getInstance().renderBuffers().bufferSource();
-        }
-        return bufferSource;
-    }
 
     /**
      * Render a black box around two positions
@@ -103,12 +23,10 @@ public class WorldRenderMacros extends UiRenderMacros {
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderBlackLineBox(final BufferSource buffer,
-                                          final PoseStack ps,
-                                          final BlockPos posA,
+    public static void renderBlackLineBox(final BlockPos posA,
                                           final BlockPos posB,
                                           final float lineWidth) {
-        renderLineBox(buffer.getBuffer(LINES_WITH_WIDTH), ps, posA, posB, 0x00, 0x00, 0x00, 0xff, lineWidth);
+        Gizmos.cuboid(AABB.encapsulatingFullBlocks(posA, posB), GizmoStyle.stroke(0xff000000, lineWidth));
     }
 
     /**
@@ -117,12 +35,10 @@ public class WorldRenderMacros extends UiRenderMacros {
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderRedGlintLineBox(final BufferSource buffer,
-                                             final PoseStack ps,
-                                             final BlockPos posA,
+    public static void renderRedGlintLineBox(final BlockPos posA,
                                              final BlockPos posB,
                                              final float lineWidth) {
-        renderLineBox(buffer.getBuffer(GLINT_LINES_WITH_WIDTH), ps, posA, posB, 0xff, 0x0, 0x0, 0xff, lineWidth);
+        Gizmos.cuboid(AABB.encapsulatingFullBlocks(posA, posB), GizmoStyle.stroke(0xffff0000, lineWidth));
     }
 
     /**
@@ -131,12 +47,10 @@ public class WorldRenderMacros extends UiRenderMacros {
      * @param posA The first Position
      * @param posB The second Position
      */
-    public static void renderWhiteLineBox(final BufferSource buffer,
-                                          final PoseStack ps,
-                                          final BlockPos posA,
+    public static void renderWhiteLineBox(final BlockPos posA,
                                           final BlockPos posB,
                                           final float lineWidth) {
-        renderLineBox(buffer.getBuffer(LINES_WITH_WIDTH), ps, posA, posB, 0xff, 0xff, 0xff, 0xff, lineWidth);
+        Gizmos.cuboid(AABB.encapsulatingFullBlocks(posA, posB), GizmoStyle.stroke(0xffffffff, lineWidth));
     }
 
     /**
@@ -728,19 +642,8 @@ public class WorldRenderMacros extends UiRenderMacros {
         buf.addVertex(m, minX, maxY, maxZ).setColor(red, green, blue, alpha);
     }
 
-    public static void renderBox(final BufferSource buffer,
-                                 final PoseStack ps,
-                                 final BlockPos posA,
-                                 final BlockPos posB,
-                                 final int argbColor) {
-        renderBox(buffer.getBuffer(COLORED_TRIANGLES),
-                ps,
-                posA,
-                posB,
-                (argbColor >> 16) & 0xff,
-                (argbColor >> 8) & 0xff,
-                argbColor & 0xff,
-                (argbColor >> 24) & 0xff);
+    public static void renderBox(final AABB box, final int argbColor) {
+        Gizmos.cuboid(box, GizmoStyle.fill(argbColor));
     }
 
     public static void renderBox(final VertexConsumer buffer,
@@ -830,25 +733,8 @@ public class WorldRenderMacros extends UiRenderMacros {
         buf.addVertex(m, maxX, maxY, maxZ).setColor(red, green, blue, alpha);
     }
 
-    public static void renderFillRectangle(final BufferSource buffer,
-                                           final PoseStack ps,
-                                           final int x,
-                                           final int y,
-                                           final int z,
-                                           final int w,
-                                           final int h,
-                                           final int argbColor) {
-        populateRectangle(x,
-                y,
-                z,
-                w,
-                h,
-                (argbColor >> 16) & 0xff,
-                (argbColor >> 8) & 0xff,
-                argbColor & 0xff,
-                (argbColor >> 24) & 0xff,
-                buffer.getBuffer(COLORED_TRIANGLES_NC_ND),
-                ps.last().pose());
+    public static void renderFillRectangle(Vec3 cornerA, Vec3 cornerB, Vec3 cornerC, Vec3 cornerD, int argbColor) {
+        Gizmos.rect(cornerA, cornerB, cornerC, cornerD, GizmoStyle.fill(argbColor));
     }
 
     public static void populateRectangle(final int x,
@@ -880,206 +766,28 @@ public class WorldRenderMacros extends UiRenderMacros {
      *
      * @param pos                     position to render at
      * @param text                    text list
-     * @param matrixStack             stack to use
-     * @param buffer                  render buffer
      * @param forceWhite              force white for no depth rendering
      * @param mergeEveryXListElements merge every X elements of text list using a tostring call
      */
-    @SuppressWarnings("resource")
     public static void renderDebugText(final BlockPos pos,
                                        final List<String> text,
-                                       final PoseStack matrixStack,
                                        final boolean forceWhite,
-                                       final int mergeEveryXListElements,
-                                       final MultiBufferSource buffer) {
+                                       final int mergeEveryXListElements) {
         if (mergeEveryXListElements < 1) {
             throw new IllegalArgumentException("mergeEveryXListElements is less than 1");
         }
 
-        final EntityRenderDispatcher erm = Minecraft.getInstance().getEntityRenderDispatcher();
+        final Entity camera = Minecraft.getInstance().getCameraEntity();
         final int cap = text.size();
-        if (cap > 0 && erm.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= MAX_DEBUG_TEXT_RENDER_DIST_SQUARED) {
-            final Font fontrenderer = Minecraft.getInstance().font;
-
-            matrixStack.pushPose();
-            matrixStack.translate(pos.getX() + 0.5d, pos.getY() + 0.75d, pos.getZ() + 0.5d);
-            matrixStack.mulPose(erm.cameraOrientation());
-            matrixStack.scale(-0.014f, -0.014f, 0.014f);
-            matrixStack.translate(0.0d, 18.0d, 0.0d);
-
-            final float backgroundTextOpacity = Minecraft.getInstance().options.getBackgroundOpacity(0.25F);
-            final int alphaMask = (int) (backgroundTextOpacity * 255.0F) << 24;
-
-            final Matrix4f rawPosMatrix = matrixStack.last().pose();
-
+        if (camera != null && camera.distanceToSqr(pos.getX(), pos.getY(), pos.getZ()) <= MAX_DEBUG_TEXT_RENDER_DIST_SQUARED) {
             for (int i = 0; i < cap; i += mergeEveryXListElements) {
-                final MutableComponent renderText = Component.literal(
-                        mergeEveryXListElements == 1 ? text.get(i) : text.subList(i, Math.min(i + mergeEveryXListElements, cap)).toString());
-                final float textCenterShift = (float) (-fontrenderer.width(renderText) / 2);
-
-                fontrenderer.drawInBatch(renderText,
-                        textCenterShift,
-                        0,
-                        forceWhite ? 0xffffffff : 0x20ffffff,
-                        false,
-                        rawPosMatrix,
-                        buffer,
-                        Font.DisplayMode.SEE_THROUGH,
-                        alphaMask,
-                        0x00f000f0);
+                final String renderText = mergeEveryXListElements == 1 ? text.get(i) : text.subList(i, Math.min(i + mergeEveryXListElements, cap)).toString();
+                Vec3 center = Vec3.atLowerCornerWithOffset(pos, 0.5D, 0.75D - 0.014D * (18 + 10 * (i / mergeEveryXListElements)), 0.5D);
+                Gizmos.billboardText(renderText, center, TextGizmo.Style.forColorAndCentered(forceWhite ? 0xffffffff : 0x20ffffff)).setAlwaysOnTop();
                 if (!forceWhite) {
-                    fontrenderer.drawInBatch(renderText, textCenterShift, 0, 0xffffffff, false, rawPosMatrix, buffer, Font.DisplayMode.NORMAL, 0, 0x00f000f0);
+                    Gizmos.billboardText(renderText, center, TextGizmo.Style.whiteAndCentered());
                 }
-                matrixStack.translate(0.0d, fontrenderer.lineHeight + 1, 0.0d);
             }
-
-            matrixStack.popPose();
-        }
-    }
-
-    private static final class RenderTypes extends RenderType {
-        private RenderTypes(final String nameIn,
-                            final VertexFormat formatIn,
-                            final VertexFormat.Mode drawModeIn,
-                            final int bufferSizeIn,
-                            final boolean useDelegateIn,
-                            final boolean needsSortingIn,
-                            final Runnable setupTaskIn,
-                            final Runnable clearTaskIn) {
-            super(nameIn, formatIn, drawModeIn, bufferSizeIn, useDelegateIn, needsSortingIn, setupTaskIn, clearTaskIn);
-            throw new IllegalStateException();
-        }
-
-        private static final RenderType GLINT_LINES = create("structurize_glint_lines",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.DEBUG_LINES,
-                1 << 12,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(GLINT_TRANSPARENCY)
-                        .setDepthTestState(NO_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
-
-        private static final RenderType GLINT_LINES_WITH_WIDTH = create("structurize_glint_lines_with_width",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(GLINT_TRANSPARENCY)
-                        .setDepthTestState(AlwaysDepthTestStateShard.ALWAYS_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
-
-        private static final RenderType LINES = create("structurize_lines",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.DEBUG_LINES,
-                1 << 14,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
-
-        private static final RenderType LINES_WITH_WIDTH = create("structurize_lines_with_width",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
-
-        private static final RenderType COLORED_TRIANGLES = create("structurize_colored_triangles",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 13,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(LEQUAL_DEPTH_TEST)
-                        .setCullState(CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_DEPTH_WRITE)
-                        .createCompositeState(false));
-
-        private static final RenderType COLORED_TRIANGLES_NC_ND = create("structurize_colored_triangles_nc_nd",
-                DefaultVertexFormat.POSITION_COLOR,
-                VertexFormat.Mode.TRIANGLES,
-                1 << 12,
-                false,
-                false,
-                RenderType.CompositeState.builder()
-                        .setTextureState(NO_TEXTURE)
-                        .setShaderState(POSITION_COLOR_SHADER)
-                        .setTransparencyState(TRANSLUCENT_TRANSPARENCY)
-                        .setDepthTestState(NO_DEPTH_TEST)
-                        .setCullState(NO_CULL)
-                        .setLightmapState(NO_LIGHTMAP)
-                        .setOverlayState(NO_OVERLAY)
-                        .setLayeringState(NO_LAYERING)
-                        .setOutputState(MAIN_TARGET)
-                        .setTexturingState(DEFAULT_TEXTURING)
-                        .setWriteMaskState(COLOR_WRITE)
-                        .createCompositeState(false));
-    }
-
-    public static class AlwaysDepthTestStateShard extends DepthTestStateShard {
-        public static final DepthTestStateShard ALWAYS_DEPTH_TEST = new AlwaysDepthTestStateShard();
-
-        private AlwaysDepthTestStateShard() {
-            super("true_always", -1);
-            setupState = () -> {
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthFunc(GL11.GL_ALWAYS);
-            };
         }
     }
 }

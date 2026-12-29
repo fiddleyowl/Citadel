@@ -140,7 +140,7 @@ public class ClientProxy extends ServerProxy {
     }
 
     @SubscribeEvent
-    public void renderWorldLastEvent(RenderLevelStageEvent event) {
+    public void renderWorldLastEvent(ExtractLevelRenderStateEvent event) {
         if (Pathfinding.isDebug()) {
             WorldEventContext.INSTANCE.renderWorldLastEvent(event);
         }
