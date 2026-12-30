@@ -20,7 +20,9 @@ import java.util.UUID;
  */
 public class CitadelEntityData {
 
-    public static final AttachmentType<CompoundTag> CITADEL_DATA = AttachmentType.builder(() -> new CompoundTag()).sync(ByteBufCodecs.TRUSTED_COMPOUND_TAG).build();
+    // Player data is loaded before the connection exists. NeoForge sends the initial sync after login.
+    public static final AttachmentType<CompoundTag> CITADEL_DATA = AttachmentType.builder(() -> new CompoundTag())
+            .sync((holder, player) -> player.connection != null, ByteBufCodecs.TRUSTED_COMPOUND_TAG).build();
     public static final EntityDataSerializer<Optional<UUID>> OPTIONAL_UUID = EntityDataSerializer.forValueType(UUIDUtil.STREAM_CODEC.apply(ByteBufCodecs::optional));
     public static final EntityDataSerializer<CompoundTag> COMPOUND_TAG = new EntityDataSerializer<>() {
         @Override
