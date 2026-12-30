@@ -55,8 +55,8 @@ public class CitadelItemstackRenderer implements SpecialModelRenderer<CitadelIte
         if (stack.getItem() == Citadel.FANCY_ITEM.get()) {
             Minecraft minecraft = Minecraft.getInstance();
             int id = minecraft.player == null ? 0 : minecraft.player.getId();
-            CustomRenderDisplay display = stack.getOrDefault(Citadel.CUSTOM_RENDER_DISPLAY, CustomRenderDisplay.DEFAULT);
-            minecraft.getItemModelResolver().updateForTopItem(displayedItem, display.item(), displayContext, minecraft.level, null, id);
+            CustomRenderDisplay display = stack.getOrDefault(Citadel.CUSTOM_RENDER_DISPLAY, CustomRenderDisplay.defaultDisplay());
+            minecraft.getItemModelResolver().updateForTopItem(displayedItem, display.itemStack(), displayContext, minecraft.level, null, id);
         }
         return new RenderState(stack.copy(), displayedItem);
     }
@@ -70,7 +70,7 @@ public class CitadelItemstackRenderer implements SpecialModelRenderer<CitadelIte
             Random random = new Random();
             boolean animateAnyways = false;
 
-            CustomRenderDisplay display = stack.getOrDefault(Citadel.CUSTOM_RENDER_DISPLAY, CustomRenderDisplay.DEFAULT);
+            CustomRenderDisplay display = stack.getOrDefault(Citadel.CUSTOM_RENDER_DISPLAY, CustomRenderDisplay.defaultDisplay());
 
             if (!stack.has(Citadel.CUSTOM_RENDER_DISPLAY)) {
                 animateAnyways = true;
